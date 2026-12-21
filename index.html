@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="my">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Lwin Mobile Smart Display</title>
+<style>
+  html,body{margin:0;height:100%;background:#06090f;color:#eef6ff;overflow:hidden;font-family:system-ui,sans-serif;}
+  .wrap{height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:24px;box-sizing:border-box;text-align:center;transition:transform .9s ease;}
+  .badge{font-size:clamp(13px,2.4vw,20px);padding:6px 14px;border-radius:999px;background:#112238;color:#7cc4ff;letter-spacing:.5px;}
+  .clock{font-size:clamp(54px,16vw,140px);font-weight:800;line-height:1;letter-spacing:2px;}
+  .date{font-size:clamp(18px,3.8vw,32px);opacity:.85;}
+  .status{margin-top:8px;font-size:clamp(16px,3.2vw,28px);color:#ffd166;max-width:90vw;}
+</style>
+</head>
+<body>
+  <div class="wrap" id="box">
+    <div class="badge" id="period">SHOP OPEN</div>
+    <div class="clock" id="clock">--:--:--</div>
+    <div class="date" id="date">---</div>
+    <div class="status" id="status">Lwin Mobile · သဲကောကြီး</div>
+  </div>
+<script>
+  const clockEl = document.getElementById("clock");
+  const dateEl = document.getElementById("date");
+  const periodEl = document.getElementById("period");
+  const statusEl = document.getElementById("status");
+  const boxEl = document.getElementById("box");
+
+  function updateClock(){
+    const now = new Date();
+    clockEl.textContent = now.toLocaleTimeString("en-GB", { hour12:false });
+    dateEl.textContent = now.toLocaleDateString("my-MM", {
+      weekday:"long", year:"numeric", month:"long", day:"numeric"
+    });
+    const h = now.getHours();
+    if (h >= 7 && h < 20) {
+      periodEl.textContent = "SHOP OPEN";
+      statusEl.textContent = "Lwin Mobile · ဖုန်းပြုပြင်ရေးနှင့် ဆက်စပ်ပစ္စည်း";
+    } else if (h >= 20 && h < 22) {
+      periodEl.textContent = "CLOSING SOON";
+      statusEl.textContent = "Lwin Mobile · ယနေ့ ဝန်ဆောင်မှု ပြီးဆုံးခါနီး";
+    } else {
+      periodEl.textContent = "STANDBY";
+      statusEl.textContent = "Lwin Mobile · Night Display";
+    }
+  }
+
+  setInterval(() => {
+    const x = Math.floor(Math.random() * 24 - 12);
+    const y = Math.floor(Math.random() * 24 - 12);
+    boxEl.style.transform = `translate(${x}px, ${y}px)`;
+  }, 60000);
+
+  updateClock();
+  setInterval(updateClock, 1000);
+</script>
+</body>
+</html>
