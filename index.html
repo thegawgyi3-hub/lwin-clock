@@ -6,20 +6,16 @@
 <title>Lwin Mobile Smart Display</title>
 <style>
   html,body{
-    margin:0;height:100%;background:#040811;color:#eef6ff;
+    margin:0;height:100%;background:#040812;color:#eef6ff;
     overflow:hidden;font-family:system-ui,-apple-system,sans-serif;
   }
-  .bg-wrap{position:fixed;inset:0;z-index:0;overflow:hidden;background:#040811;}
-  canvas.tech-bg{position:absolute;inset:0;width:100%;height:100%;opacity:.45;}
-  video{
-    position:absolute;inset:0;width:100%;height:100%;
-    object-fit:cover;opacity:0;transition:opacity 1s ease;
-    filter:brightness(.45) contrast(1.12) saturate(1.2);
+  canvas.anim-bg{
+    position:fixed;inset:0;width:100%;height:100%;
+    z-index:0;display:block;
   }
-  video.active{opacity:1;}
   .scrim{
-    position:fixed;inset:0;z-index:1;
-    background:radial-gradient(circle at center, rgba(4,8,17,.35) 0%, rgba(4,8,17,.88) 100%);
+    position:fixed;inset:0;z-index:1;pointer-events:none;
+    background:radial-gradient(circle at center, rgba(4,8,18,.18) 0%, rgba(4,8,18,.78) 100%);
   }
   .wrap{
     position:relative;z-index:2;height:calc(100% - 54px);
@@ -30,17 +26,17 @@
   .top-row{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:center;}
   .pill{
     font-size:clamp(13px,2.2vw,19px);padding:6px 14px;border-radius:999px;
-    background:rgba(12,28,50,.8);border:1px solid rgba(94,200,255,.38);
+    background:rgba(12,28,50,.82);border:1px solid rgba(94,200,255,.38);
     color:#88d6ff;backdrop-filter:blur(6px);
   }
   .weather-pill{
     color:#ffe39f;border-color:rgba(255,209,102,.42);
-    background:rgba(38,29,10,.76);
+    background:rgba(38,29,10,.78);
   }
   .clock-wrap{display:flex;align-items:baseline;justify-content:center;gap:12px;}
   .clock{
     font-size:clamp(56px,15vw,136px);font-weight:800;line-height:1;
-    letter-spacing:2px;text-shadow:0 6px 28px rgba(0,0,0,.7);
+    letter-spacing:2px;text-shadow:0 6px 28px rgba(0,0,0,.75);
   }
   .ampm{font-size:clamp(22px,4.5vw,44px);font-weight:700;color:#5ec8ff;text-transform:uppercase;}
   .date{font-size:clamp(17px,3.4vw,30px);opacity:.92;}
@@ -68,11 +64,7 @@
 </style>
 </head>
 <body>
-  <div class="bg-wrap">
-    <canvas class="tech-bg" id="techCanvas"></canvas>
-    <video id="vidA" muted playsinline preload="auto"></video>
-    <video id="vidB" muted playsinline preload="auto"></video>
-  </div>
+  <canvas class="anim-bg" id="animCanvas"></canvas>
   <div class="scrim"></div>
 
   <div class="wrap" id="box">
@@ -94,13 +86,6 @@
   </div>
 
 <script>
-  const VIDEO_PLAYLIST = [
-    "https://assets.mixkit.co/videos/43083/43083-720.mp4",
-    "https://assets.mixkit.co/videos/43086/43086-720.mp4",
-    "https://assets.mixkit.co/videos/43089/43089-720.mp4",
-    "https://assets.mixkit.co/videos/42874/42874-720.mp4"
-  ];
-
   const LAT = 19.63, LON = 96.38, PLACE_LABEL = "လယ်ဝေး";
   const BBC_RSS = "https://feeds.bbci.co.uk/burmese/rss.xml";
   const RSS_PROXY = `https://api.rss2json.com/v1/api.json?rss_url=${encodeURIComponent(BBC_RSS)}`;
@@ -170,64 +155,88 @@
     }
   }
 
-  // Tech Canvas fallback
-  const canvas = document.getElementById("techCanvas");
+  // နာရီနဲ့ လိုက်ဖက်မယ့် Tech Nodes & Pulse Rings Animation
+  const canvas = document.getElementById("animCanvas");
   const ctx = canvas.getContext("2d");
-  let pulses = [];
-  function resizeCanvas(){
-    canvas.width = window.innerWidth;
-    canvas.height = window.innerHeight;
-    pulses = Array.from({ length: 18 }, () => ({
-      x: Math.random() * canvas.width,
-      y: Math.random() * canvas.height,
-      vx: (Math.random() > 0.5 ? 1 : -1) * (1.2 + Math.random() * 2.2)
+  let nodes = [];
+  let rings = [];
+
+  function resize(){
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    canvas.width = window.innerWidth * dpr;
+    canvas.height = window.innerHeight * dpr;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+    const count = Math.max(18, Math.min(42, Math.floor((window.innerWidth * window.innerHeight) / 26000)));
+    nodes = Array.from({ length: count }, () => ({
+      x: Math.random() * window.innerWidth,
+      y: Math.random() * window.innerHeight,
+      vx: (Math.random() - 0.5) * 0.65,
+      vy: (Math.random() - 0.5) * 0.65,
+      r: 1.5 + Math.random() * 2.2
     }));
   }
-  resizeCanvas();
-  window.addEventListener("resize", resizeCanvas);
-  function drawTech(){
-    ctx.fillStyle = "rgba(4,8,17,.18)";
-    ctx.fillRect(0,0,canvas.width,canvas.height);
-    ctx.strokeStyle = "rgba(56,189,248,.11)";
-    for (let x=0;x<canvas.width;x+=48){ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,canvas.height);ctx.stroke();}
-    for (let y=0;y<canvas.height;y+=48){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(canvas.width,y);ctx.stroke();}
-    for (const p of pulses){
-      p.x += p.vx;
-      if (p.x < 0) p.x = canvas.width;
-      if (p.x > canvas.width) p.x = 0;
-      ctx.fillStyle = "#38bdf8";
-      ctx.fillRect(p.x, p.y, 18, 2);
-    }
-    requestAnimationFrame(drawTech);
-  }
-  drawTech();
+  resize();
+  window.addEventListener("resize", resize);
 
-  // Video playlist
-  const vids = [document.getElementById("vidA"), document.getElementById("vidB")];
-  let activeIdx = 0, playIdx = 0, failStreak = 0;
-  function loadInto(el, idx){ el.src = VIDEO_PLAYLIST[idx % VIDEO_PLAYLIST.length]; el.load(); }
-  function swapNext(fromError = false){
-    if (fromError && ++failStreak >= VIDEO_PLAYLIST.length * 2) return;
-    if (!fromError) failStreak = 0;
-    playIdx = (playIdx + 1) % VIDEO_PLAYLIST.length;
-    const nextIdx = activeIdx === 0 ? 1 : 0;
-    const cur = vids[activeIdx], nxt = vids[nextIdx];
-    loadInto(nxt, playIdx);
-    const onReady = () => {
-      failStreak = 0; nxt.removeEventListener("canplay", onReady);
-      nxt.play().catch(()=>{}); nxt.classList.add("active"); cur.classList.remove("active");
-      activeIdx = nextIdx;
-    };
-    nxt.addEventListener("canplay", onReady);
-    nxt.onerror = () => setTimeout(() => swapNext(true), 1200);
-    nxt.onended = () => swapNext(false);
+  // စက္ကန့်တိုင်း ဗဟိုကနေ pulse ring ထွက်စေခြင်း
+  setInterval(() => {
+    rings.push({
+      x: window.innerWidth / 2,
+      y: window.innerHeight / 2 - 20,
+      radius: 40,
+      alpha: 0.45
+    });
+  }, 2400);
+
+  function drawAnim(){
+    const w = window.innerWidth;
+    const h = window.innerHeight;
+
+    ctx.fillStyle = "rgba(4, 8, 18, 0.28)";
+    ctx.fillRect(0, 0, w, h);
+
+    // Subtle radar/pulse rings
+    for (let i = rings.length - 1; i >= 0; i--) {
+      const rg = rings[i];
+      rg.radius += 1.4;
+      rg.alpha -= 0.0045;
+      if (rg.alpha <= 0) { rings.splice(i, 1); continue; }
+      ctx.beginPath();
+      ctx.arc(rg.x, rg.y, rg.radius, 0, Math.PI * 2);
+      ctx.strokeStyle = `rgba(56, 189, 248, ${rg.alpha.toFixed(3)})`;
+      ctx.lineWidth = 1.4;
+      ctx.stroke();
+    }
+
+    // Connected nodes
+    for (let i = 0; i < nodes.length; i++) {
+      const a = nodes[i];
+      a.x += a.vx; a.y += a.vy;
+      if (a.x < 0 || a.x > w) a.vx *= -1;
+      if (a.y < 0 || a.y > h) a.vy *= -1;
+
+      ctx.beginPath();
+      ctx.arc(a.x, a.y, a.r, 0, Math.PI * 2);
+      ctx.fillStyle = "rgba(125, 211, 252, 0.7)";
+      ctx.fill();
+
+      for (let j = i + 1; j < nodes.length; j++) {
+        const b = nodes[j];
+        const dist = Math.hypot(a.x - b.x, a.y - b.y);
+        if (dist < 135) {
+          ctx.beginPath();
+          ctx.moveTo(a.x, a.y);
+          ctx.lineTo(b.x, b.y);
+          ctx.strokeStyle = `rgba(56, 189, 248, ${(1 - dist / 135) * 0.22})`;
+          ctx.lineWidth = 1;
+          ctx.stroke();
+        }
+      }
+    }
+    requestAnimationFrame(drawAnim);
   }
-  function startPlaylist(){
-    loadInto(vids[0], 0);
-    vids[0].addEventListener("canplay", () => { vids[0].classList.add("active"); vids[0].play().catch(()=>{}); }, { once:true });
-    vids[0].onended = () => swapNext(false);
-    vids[0].onerror = () => setTimeout(() => swapNext(true), 1500);
-  }
+  drawAnim();
 
   // Burn-in shift
   setInterval(() => {
@@ -239,7 +248,6 @@
   updateClock(); setInterval(updateClock, 1000);
   updateWeather(); setInterval(updateWeather, 900000);
   updateNews(); setInterval(updateNews, 1800000);
-  startPlaylist();
 </script>
 </body>
 </html>
