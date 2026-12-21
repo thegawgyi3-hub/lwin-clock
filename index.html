@@ -412,18 +412,18 @@
     cool: "COOL ⚡"
   };
 
-  // All 10 moods tuned so arms sweep across the front of torso & face
+  // Balanced shoulder-relative poses (no crowding the face)
   const armPoseTable = {
-    happy:     { lAngle:  2.75, rAngle: -2.75, lLift: -0.14, rLift: -0.14, speed: 0.011, amp: 0.45 },
-    normal:    { lAngle:  1.45, rAngle: -1.45, lLift: -0.06, rLift: -0.06, speed: 0.004, amp: 0.22 },
-    wink:      { lAngle:  1.15, rAngle: -3.15, lLift: -0.04, rLift: -0.18, speed: 0.014, amp: 0.48 },
-    curious:   { lAngle:  1.25, rAngle: -2.85, lLift: -0.04, rLift: -0.14, speed: 0.008, amp: 0.34 },
-    sleepy:    { lAngle:  0.65, rAngle: -0.65, lLift:  0.04, rLift:  0.04, speed: 0.002, amp: 0.08 },
-    love:      { lAngle:  2.95, rAngle: -2.95, lLift: -0.18, rLift: -0.18, speed: 0.008, amp: 0.32 },
-    excited:   { lAngle:  3.25, rAngle: -3.25, lLift: -0.22, rLift: -0.22, speed: 0.018, amp: 0.58 },
-    surprised: { lAngle:  3.05, rAngle: -3.05, lLift: -0.18, rLift: -0.18, speed: 0.015, amp: 0.42 },
-    focused:   { lAngle:  2.25, rAngle: -2.25, lLift: -0.12, rLift: -0.12, speed: 0.005, amp: 0.18 },
-    cool:      { lAngle:  1.10, rAngle: -2.90, lLift: -0.05, rLift: -0.15, speed: 0.006, amp: 0.26 }
+    happy:     { lAngle:  1.85, rAngle: -1.85, lLift: -0.02, rLift: -0.02, speed: 0.011, amp: 0.28 },
+    normal:    { lAngle:  0.42, rAngle: -0.42, lLift:  0.00, rLift:  0.00, speed: 0.004, amp: 0.12 },
+    wink:      { lAngle:  0.35, rAngle: -2.25, lLift:  0.00, rLift: -0.04, speed: 0.014, amp: 0.30 },
+    curious:   { lAngle:  0.40, rAngle: -1.95, lLift:  0.00, rLift: -0.02, speed: 0.008, amp: 0.20 },
+    sleepy:    { lAngle:  0.18, rAngle: -0.18, lLift:  0.04, rLift:  0.04, speed: 0.002, amp: 0.05 },
+    love:      { lAngle:  1.95, rAngle: -1.95, lLift: -0.03, rLift: -0.03, speed: 0.008, amp: 0.18 },
+    excited:   { lAngle:  2.35, rAngle: -2.35, lLift: -0.05, rLift: -0.05, speed: 0.018, amp: 0.36 },
+    surprised: { lAngle:  2.15, rAngle: -2.15, lLift: -0.04, rLift: -0.04, speed: 0.015, amp: 0.25 },
+    focused:   { lAngle:  1.25, rAngle: -1.25, lLift: -0.02, rLift: -0.02, speed: 0.005, amp: 0.10 },
+    cool:      { lAngle:  0.30, rAngle: -1.90, lLift:  0.00, rLift: -0.02, speed: 0.006, amp: 0.16 }
   };
 
   let moodIdx = 0;
@@ -433,7 +433,7 @@
   let blinkUntil = 0;
   let lookX = 0, lookY = 0, targetLookX = 0, targetLookY = 0;
 
-  let curLAngle = 1.45, curRAngle = -1.45;
+  let curLAngle = 0.42, curRAngle = -0.42;
   let curLLift = 0, curRLift = 0;
 
   const particles = Array.from({ length: 24 }, (_, i) => ({
@@ -810,17 +810,17 @@
 
     curLAngle += (pose.lAngle + swingL - curLAngle) * 0.22;
     curRAngle += (pose.rAngle + swingR - curRAngle) * 0.22;
-    curLLift  += (pose.lLift * size + Math.sin(now * pose.speed) * size * 0.05 - curLLift) * 0.22;
-    curRLift  += (pose.rLift * size + Math.cos(now * pose.speed) * size * 0.05 - curRLift) * 0.22;
+    curLLift  += (pose.lLift * size + Math.sin(now * pose.speed) * size * 0.03 - curLLift) * 0.22;
+    curRLift  += (pose.rLift * size + Math.cos(now * pose.speed) * size * 0.03 - curRLift) * 0.22;
 
-    const armW = size * 0.24;
-    const armH = size * 0.92;
+    const armW = size * 0.20;
+    const armH = size * 0.56;
 
     ctx.save();
     for (const side of [-1, 1]) {
       const isLeft = side === -1;
-      const shoulderX = isLeft ? torsoX + armW * 0.05 : torsoX + torsoW - armW * 0.05;
-      const shoulderY = torsoY - size * 0.08 + (isLeft ? curLLift : curRLift);
+      const shoulderX = isLeft ? torsoX - armW * 0.12 : torsoX + torsoW + armW * 0.12;
+      const shoulderY = torsoY + size * 0.20 + (isLeft ? curLLift : curRLift);
       const angle = isLeft ? curLAngle : curRAngle;
 
       ctx.save();
@@ -832,17 +832,17 @@
       armGrad.addColorStop(0.55, "#cbd5e1");
       armGrad.addColorStop(1, "#64748b");
       ctx.fillStyle = armGrad;
-      ctx.shadowColor = "rgba(2, 6, 23, 0.55)";
-      ctx.shadowBlur = 14;
-      roundRectPath(-armW / 2, -armW * 0.35, armW, armH, armW * 0.48);
+      ctx.shadowColor = "rgba(2, 6, 23, 0.5)";
+      ctx.shadowBlur = 12;
+      roundRectPath(-armW / 2, -armW * 0.32, armW, armH, armW * 0.48);
       ctx.fill();
       ctx.shadowBlur = 0;
 
       ctx.strokeStyle = coreColor;
-      ctx.lineWidth = Math.max(2, size * 0.018);
+      ctx.lineWidth = Math.max(2, size * 0.016);
       ctx.beginPath();
-      ctx.moveTo(-armW * 0.42, armH * 0.48);
-      ctx.lineTo(armW * 0.42, armH * 0.48);
+      ctx.moveTo(-armW * 0.42, armH * 0.52);
+      ctx.lineTo(armW * 0.42, armH * 0.52);
       ctx.stroke();
 
       ctx.fillStyle = "#2563eb";
@@ -852,9 +852,9 @@
 
       ctx.fillStyle = coreColor;
       ctx.shadowColor = coreColor;
-      ctx.shadowBlur = 16;
+      ctx.shadowBlur = 14;
       ctx.beginPath();
-      ctx.arc(0, armH - armW * 0.35, armW * 0.44, 0, Math.PI * 2);
+      ctx.arc(0, armH - armW * 0.32, armW * 0.42, 0, Math.PI * 2);
       ctx.fill();
       ctx.shadowBlur = 0;
 
@@ -1080,7 +1080,7 @@
     drawEye(w * 0.5 + eyeGap, centerY - eyeRadius * 0.45, eyeRadius, mood, blink, true);
     drawMouth(w * 0.5, centerY + eyeRadius * 1.15, shellSize * 0.34, mood);
 
-    // 3. Arms in front of both chest & face for all moods
+    // 3. Arms in front with balanced shoulder proportion
     drawRobotArms(w * 0.5, baseCenterY, shellSize, mood, now, coreColor);
 
     // 4. Floating mood badges
