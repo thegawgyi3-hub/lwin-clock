@@ -15,70 +15,73 @@
   }
   .scrim{
     position:fixed;inset:0;z-index:1;pointer-events:none;
-    background:radial-gradient(circle at center, rgba(4,8,18,.08) 0%, rgba(4,8,18,.62) 100%);
+    background:radial-gradient(circle at 50% 40%, rgba(4,8,18,.04) 0%, rgba(4,8,18,.68) 100%);
     transition:opacity .6s ease;
   }
   .wrap{
-    position:relative;z-index:2;height:calc(100% - 54px);overflow:hidden;
+    position:relative;z-index:2;height:calc(100% - 48px);overflow:hidden;
     display:flex;flex-direction:column;justify-content:space-between;
-    padding:14px 18px;box-sizing:border-box;
+    padding:10px 14px 8px;box-sizing:border-box;
     transition:transform .9s ease, opacity .6s ease;
   }
   .top-bar{
-    display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;
+    display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;
   }
-  .top-group{display:flex;align-items:center;gap:8px;flex-wrap:wrap;}
+  .top-group{display:flex;align-items:center;gap:6px;flex-wrap:wrap;}
   .pill{
-    font-size:clamp(11px,1.7vw,16px);padding:5px 12px;border-radius:999px;
-    background:rgba(12,28,50,.82);border:1px solid rgba(94,200,255,.38);
+    font-size:clamp(10px,1.5vw,14px);padding:4px 10px;border-radius:999px;
+    background:rgba(10,24,44,.78);border:1px solid rgba(94,200,255,.35);
     color:#88d6ff;backdrop-filter:blur(6px);
   }
   .weather-pill{
-    color:#ffe39f;border-color:rgba(255,209,102,.42);
-    background:rgba(38,29,10,.78);
+    color:#ffe39f;border-color:rgba(255,209,102,.38);
+    background:rgba(36,27,9,.75);
   }
   .btn{
-    cursor:pointer;color:#d8f3ff;background:rgba(16,66,94,.85);
-    border:1px solid rgba(125,211,252,.55);font-weight:700;
+    cursor:pointer;color:#d8f3ff;background:rgba(14,58,84,.85);
+    border:1px solid rgba(125,211,252,.5);font-weight:700;
   }
   .btn:active{transform:scale(.97);}
 
   .bottom-bar{
-    display:flex;align-items:flex-end;justify-content:space-between;gap:14px;flex-wrap:wrap;
+    display:flex;align-items:flex-end;justify-content:space-between;gap:10px;
+    pointer-events:none;
   }
   .clock-box{
-    background:rgba(4,12,24,.72);border:1px solid rgba(94,200,255,.24);
-    border-radius:16px;padding:8px 14px;backdrop-filter:blur(6px);
+    background:rgba(4,12,24,.55);border:1px solid rgba(94,200,255,.2);
+    border-radius:14px;padding:5px 11px;backdrop-filter:blur(4px);
+    max-width:52vw;
   }
-  .clock-wrap{display:flex;align-items:baseline;gap:8px;}
+  .clock-wrap{display:flex;align-items:baseline;gap:5px;}
   .clock{
-    font-size:clamp(32px,6.8vw,68px);font-weight:800;line-height:1;
-    letter-spacing:1.5px;text-shadow:0 4px 20px rgba(0,0,0,.75);
+    font-size:clamp(22px,4.4vw,44px);font-weight:800;line-height:1;
+    letter-spacing:1px;text-shadow:0 3px 14px rgba(0,0,0,.85);
   }
-  .ampm{font-size:clamp(14px,2.2vw,24px);font-weight:700;color:#5ec8ff;text-transform:uppercase;}
-  .date{font-size:clamp(12px,1.8vw,18px);opacity:.92;margin-top:4px;}
+  .ampm{font-size:clamp(11px,1.5vw,16px);font-weight:700;color:#5ec8ff;text-transform:uppercase;}
+  .date{font-size:clamp(10px,1.35vw,14px);opacity:.9;margin-top:2px;white-space:nowrap;}
 
   .meta-box{
-    text-align:right;background:rgba(4,12,24,.72);border:1px solid rgba(94,200,255,.24);
-    border-radius:16px;padding:8px 14px;backdrop-filter:blur(6px);
+    text-align:right;background:rgba(4,12,24,.55);border:1px solid rgba(94,200,255,.2);
+    border-radius:14px;padding:5px 11px;backdrop-filter:blur(4px);
+    max-width:44vw;
   }
-  .status{font-size:clamp(12px,1.8vw,17px);color:#ffd166;font-weight:700;}
-  .sub-meta{font-size:11px;opacity:.75;margin-top:2px;}
+  .status{font-size:clamp(10px,1.4vw,14px);color:#ffd166;font-weight:700;line-height:1.25;}
+  .sub-meta{font-size:10px;opacity:.72;margin-top:1px;}
 
   .ticker{
-    position:fixed;left:0;right:0;bottom:0;height:54px;z-index:3;
+    position:fixed;left:0;right:0;bottom:0;height:48px;z-index:3;
     display:flex;align-items:center;overflow:hidden;
     background:rgba(5,12,24,.94);border-top:1px solid rgba(94,200,255,.3);
   }
   .ticker-tag{
-    flex:0 0 auto;height:100%;padding:0 16px;
-    display:flex;align-items:center;font-weight:800;font-size:13px;
+    flex:0 0 auto;height:100%;padding:0 14px;
+    display:flex;align-items:center;font-weight:800;font-size:12px;
     background:#b91c1c;color:#fff;letter-spacing:.6px;
   }
   .ticker-track{
     display:flex;white-space:nowrap;
     animation:scrollNews 38s linear infinite;
-    padding-left:24px;font-size:15px;color:#e2f1ff;
+    padding-left:20px;font-size:14px;color:#e2f1ff;
   }
   @keyframes scrollNews{
     0%{transform:translateX(0);}
@@ -177,15 +180,15 @@
     if (h >= 7 && h < 20) {
       periodEl.textContent = "SHOP OPEN";
       statusEl.textContent = "Lwin Mobile · ဖုန်းပြုပြင်ရေးနှင့် ဆက်စပ်ပစ္စည်း";
-      scrimEl.style.opacity = "0.55";
+      scrimEl.style.opacity = "0.52";
     } else if (h >= 20 && h < 22) {
       periodEl.textContent = "CLOSING SOON";
       statusEl.textContent = "Lwin Mobile · ယနေ့ ဝန်ဆောင်မှု ပြီးဆုံးခါနီး";
-      scrimEl.style.opacity = "0.82";
+      scrimEl.style.opacity = "0.78";
     } else {
       periodEl.textContent = "STANDBY";
       statusEl.textContent = "Lwin Mobile · Night Display";
-      scrimEl.style.opacity = "0.95";
+      scrimEl.style.opacity = "0.94";
     }
   }
 
@@ -272,8 +275,8 @@
 
   setInterval(() => {
     blinkUntil = performance.now() + 170;
-    targetLookX = (Math.random() - 0.5) * 28;
-    targetLookY = (Math.random() - 0.5) * 14;
+    targetLookX = (Math.random() - 0.5) * 18;
+    targetLookY = (Math.random() - 0.5) * 10;
   }, 3600);
 
   setInterval(() => {
@@ -297,27 +300,27 @@
     ctx.translate(cx + lookX, cy + lookY);
     ctx.strokeStyle = "#5ec8ff";
     ctx.fillStyle = "#5ec8ff";
-    ctx.lineWidth = Math.max(7, radius * 0.24);
+    ctx.lineWidth = Math.max(6, radius * 0.23);
     ctx.lineCap = "round";
     ctx.shadowColor = "rgba(56, 189, 248, 0.85)";
-    ctx.shadowBlur = 24;
+    ctx.shadowBlur = 22;
 
     if (closed || mood === "sleepy") {
       ctx.beginPath();
-      ctx.moveTo(-radius * 0.85, 0);
-      ctx.quadraticCurveTo(0, radius * (mood === "sleepy" ? 0.35 : 0.1), radius * 0.85, 0);
+      ctx.moveTo(-radius * 0.82, 0);
+      ctx.quadraticCurveTo(0, radius * (mood === "sleepy" ? 0.32 : 0.1), radius * 0.82, 0);
       ctx.stroke();
     } else if (mood === "happy" || (mood === "wink" && isRight)) {
       ctx.beginPath();
-      ctx.arc(0, radius * 0.25, radius * 0.82, Math.PI * 1.12, Math.PI * 1.88);
+      ctx.arc(0, radius * 0.22, radius * 0.78, Math.PI * 1.12, Math.PI * 1.88);
       ctx.stroke();
     } else {
       ctx.beginPath();
-      ctx.ellipse(0, 0, radius * 0.72, radius * 0.92, 0, 0, Math.PI * 2);
+      ctx.ellipse(0, 0, radius * 0.68, radius * 0.86, 0, 0, Math.PI * 2);
       ctx.stroke();
 
       ctx.beginPath();
-      ctx.arc(0, mood === "curious" ? -radius * 0.18 : 0, radius * 0.32, 0, Math.PI * 2);
+      ctx.arc(0, mood === "curious" ? -radius * 0.16 : 0, radius * 0.3, 0, Math.PI * 2);
       ctx.fill();
     }
     ctx.restore();
@@ -325,31 +328,31 @@
 
   function drawMouth(cx, cy, w, mood, now){
     ctx.save();
-    ctx.translate(cx + lookX * 0.45, cy);
+    ctx.translate(cx + lookX * 0.4, cy);
     ctx.strokeStyle = "#67e8f9";
-    ctx.lineWidth = Math.max(5, w * 0.08);
+    ctx.lineWidth = Math.max(5, w * 0.075);
     ctx.lineCap = "round";
     ctx.shadowColor = "rgba(103, 232, 249, 0.7)";
-    ctx.shadowBlur = 18;
+    ctx.shadowBlur = 16;
 
     const talking = now < talkUntil;
     if (talking) {
-      const open = 6 + Math.abs(Math.sin(now * 0.02)) * (w * 0.22);
+      const open = 5 + Math.abs(Math.sin(now * 0.02)) * (w * 0.18);
       ctx.beginPath();
-      ctx.ellipse(0, 0, w * 0.36, open, 0, 0, Math.PI * 2);
+      ctx.ellipse(0, 0, w * 0.34, open, 0, 0, Math.PI * 2);
       ctx.stroke();
     } else if (mood === "happy" || mood === "wink") {
       ctx.beginPath();
-      ctx.arc(0, -w * 0.12, w * 0.45, Math.PI * 0.15, Math.PI * 0.85);
+      ctx.arc(0, -w * 0.12, w * 0.42, Math.PI * 0.15, Math.PI * 0.85);
       ctx.stroke();
     } else if (mood === "curious") {
       ctx.beginPath();
-      ctx.arc(w * 0.12, 0, w * 0.16, 0, Math.PI * 2);
+      ctx.arc(w * 0.1, 0, w * 0.14, 0, Math.PI * 2);
       ctx.stroke();
     } else {
       ctx.beginPath();
-      ctx.moveTo(-w * 0.38, 0);
-      ctx.quadraticCurveTo(0, w * 0.1, w * 0.38, 0);
+      ctx.moveTo(-w * 0.36, 0);
+      ctx.quadraticCurveTo(0, w * 0.09, w * 0.36, 0);
       ctx.stroke();
     }
     ctx.restore();
@@ -359,7 +362,7 @@
     const w = window.innerWidth, h = window.innerHeight;
     ctx.clearRect(0, 0, w, h);
 
-    const bg = ctx.createRadialGradient(w * 0.5, h * 0.45, 20, w * 0.5, h * 0.5, Math.max(w, h) * 0.65);
+    const bg = ctx.createRadialGradient(w * 0.5, h * 0.4, 20, w * 0.5, h * 0.45, Math.max(w, h) * 0.65);
     bg.addColorStop(0, "#091b33");
     bg.addColorStop(1, "#040812");
     ctx.fillStyle = bg;
@@ -370,13 +373,13 @@
 
     const mood = moods[moodIdx];
     const blink = now < blinkUntil;
-    const eyeRadius = Math.max(24, Math.min(w, h) * 0.125);
-    const eyeGap = Math.max(95, w * 0.19);
-    const centerY = h * 0.47;
+    const eyeRadius = Math.max(20, Math.min(w * 0.085, h * 0.12));
+    const eyeGap = Math.max(82, w * 0.165);
+    const centerY = h * 0.37;
 
-    drawEye(w * 0.5 - eyeGap, centerY - eyeRadius * 0.18, eyeRadius, mood, blink, false);
-    drawEye(w * 0.5 + eyeGap, centerY - eyeRadius * 0.18, eyeRadius, mood, blink, true);
-    drawMouth(w * 0.5, centerY + eyeRadius * 1.05, Math.min(w * 0.24, 150), mood, now);
+    drawEye(w * 0.5 - eyeGap, centerY - eyeRadius * 0.12, eyeRadius, mood, blink, false);
+    drawEye(w * 0.5 + eyeGap, centerY - eyeRadius * 0.12, eyeRadius, mood, blink, true);
+    drawMouth(w * 0.5, centerY + eyeRadius * 0.96, Math.min(w * 0.2, 130), mood, now);
 
     requestAnimationFrame(drawRobot);
   }
@@ -384,8 +387,8 @@
 
   // Burn-in shift
   setInterval(() => {
-    const x = Math.floor(Math.random()*16 - 8);
-    const y = Math.floor(Math.random()*12 - 6);
+    const x = Math.floor(Math.random()*10 - 5);
+    const y = Math.floor(Math.random()*8 - 4);
     boxEl.style.transform = `translate(${x}px, ${y}px)`;
   }, 60000);
 
