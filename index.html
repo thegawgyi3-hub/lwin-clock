@@ -455,6 +455,127 @@
     ctx.restore();
   }
 
+  function drawMoodEffects(cx, cy, shellSize, mood, now){
+    const shellW = shellSize * 1.48;
+    const shellH = shellSize * 1.04;
+    const rightX = cx + shellW * 0.58;
+    const leftX = cx - shellW * 0.58;
+    const topY = cy - shellH * 0.56;
+
+    ctx.save();
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+
+    if (mood === "sleepy") {
+      const zList = [
+        { txt: "z", ox: 0, oy: 0, sz: shellSize * 0.14, ph: 0 },
+        { txt: "Z", ox: shellSize * 0.16, oy: -shellSize * 0.18, sz: shellSize * 0.18, ph: 1.8 },
+        { txt: "Z", ox: shellSize * 0.34, oy: -shellSize * 0.38, sz: shellSize * 0.22, ph: 3.6 }
+      ];
+      for (const z of zList) {
+        const t = ((now * 0.0012 + z.ph) % 3) / 3;
+        const alpha = Math.sin(t * Math.PI);
+        ctx.globalAlpha = Math.max(0.12, alpha);
+        ctx.fillStyle = "#bae6fd";
+        ctx.shadowColor = "#38bdf8";
+        ctx.shadowBlur = 14;
+        ctx.font = `900 ${Math.round(z.sz)}px system-ui,sans-serif`;
+        ctx.fillText(z.txt, rightX + z.ox, topY + z.oy - t * shellSize * 0.22);
+      }
+    } else if (mood === "love") {
+      const hearts = [
+        { x: rightX + shellSize * 0.08, y: topY - shellSize * 0.05, s: shellSize * 0.16, ph: 0 },
+        { x: rightX + shellSize * 0.30, y: topY - shellSize * 0.28, s: shellSize * 0.12, ph: 1.4 },
+        { x: leftX - shellSize * 0.10, y: topY - shellSize * 0.04, s: shellSize * 0.13, ph: 2.5 }
+      ];
+      for (const hrt of hearts) {
+        const floatY = Math.sin(now * 0.003 + hrt.ph) * shellSize * 0.08;
+        ctx.globalAlpha = 0.72 + 0.28 * Math.sin(now * 0.004 + hrt.ph);
+        drawHeart(hrt.x, hrt.y + floatY, hrt.s, "#fb7185");
+      }
+    } else if (mood === "excited") {
+      const stars = [
+        { x: leftX - shellSize * 0.08, y: topY - shellSize * 0.06, r: shellSize * 0.11, ph: 0 },
+        { x: rightX + shellSize * 0.12, y: topY - shellSize * 0.10, r: shellSize * 0.13, ph: 1.2 },
+        { x: cx + shellSize * 0.45, y: cy + shellSize * 0.45, r: shellSize * 0.08, ph: 2.4 }
+      ];
+      for (const st of stars) {
+        const pulse = 0.75 + 0.35 * Math.sin(now * 0.007 + st.ph);
+        ctx.globalAlpha = 0.88;
+        drawStar(st.x, st.y, st.r * pulse, "#fde047");
+      }
+    } else if (mood === "surprised") {
+      const bounce = Math.sin(now * 0.008) * shellSize * 0.05;
+      ctx.fillStyle = "#f97316";
+      ctx.shadowColor = "#fb923c";
+      ctx.shadowBlur = 18;
+      ctx.font = `900 ${Math.round(shellSize * 0.30)}px system-ui,sans-serif`;
+      ctx.fillText("!", rightX + shellSize * 0.12, topY - shellSize * 0.06 + bounce);
+    } else if (mood === "curious") {
+      const tilt = Math.sin(now * 0.005) * 0.18;
+      ctx.save();
+      ctx.translate(rightX + shellSize * 0.12, topY - shellSize * 0.06);
+      ctx.rotate(tilt);
+      ctx.fillStyle = "#38bdf8";
+      ctx.shadowColor = "#7dd3fc";
+      ctx.shadowBlur = 16;
+      ctx.font = `900 ${Math.round(shellSize * 0.28)}px system-ui,sans-serif`;
+      ctx.fillText("?", 0, 0);
+      ctx.restore();
+    } else if (mood === "happy") {
+      const wave = Math.sin(now * 0.004) * shellSize * 0.06;
+      ctx.fillStyle = "#67e8f9";
+      ctx.shadowColor = "#22d3ee";
+      ctx.shadowBlur = 14;
+      ctx.font = `900 ${Math.round(shellSize * 0.22)}px system-ui,sans-serif`;
+      ctx.fillText("♪", rightX + shellSize * 0.1, topY - shellSize * 0.02 + wave);
+    } else if (mood === "wink") {
+      const rot = now * 0.002;
+      ctx.save();
+      ctx.translate(rightX + shellSize * 0.10, topY - shellSize * 0.04);
+      ctx.rotate(rot);
+      ctx.fillStyle = "#e0f2fe";
+      ctx.shadowColor = "#7dd3fc";
+      ctx.shadowBlur = 16;
+      ctx.font = `900 ${Math.round(shellSize * 0.22)}px system-ui,sans-serif`;
+      ctx.fillText("✦", 0, 0);
+      ctx.restore();
+    } else if (mood === "focused") {
+      const alpha = 0.45 + 0.45 * Math.sin(now * 0.006);
+      ctx.globalAlpha = alpha;
+      ctx.strokeStyle = "#38bdf8";
+      ctx.lineWidth = Math.max(3, shellSize * 0.022);
+      const bW = shellSize * 0.12;
+      const bH = shellSize * 0.36;
+      ctx.beginPath();
+      ctx.moveTo(leftX + bW, cy - bH);
+      ctx.lineTo(leftX, cy - bH);
+      ctx.lineTo(leftX, cy + bH);
+      ctx.lineTo(leftX + bW, cy + bH);
+      ctx.moveTo(rightX - bW, cy - bH);
+      ctx.lineTo(rightX, cy - bH);
+      ctx.lineTo(rightX, cy + bH);
+      ctx.lineTo(rightX - bW, cy + bH);
+      ctx.stroke();
+    } else if (mood === "cool") {
+      const flash = 0.7 + 0.3 * Math.sin(now * 0.01);
+      ctx.globalAlpha = flash;
+      ctx.fillStyle = "#fbbf24";
+      ctx.shadowColor = "#f59e0b";
+      ctx.shadowBlur = 16;
+      ctx.font = `900 ${Math.round(shellSize * 0.22)}px system-ui,sans-serif`;
+      ctx.fillText("⚡", rightX + shellSize * 0.11, topY - shellSize * 0.02);
+    } else {
+      const pulse = 0.4 + 0.4 * Math.sin(now * 0.003);
+      ctx.globalAlpha = pulse;
+      ctx.fillStyle = "#38bdf8";
+      ctx.beginPath();
+      ctx.arc(rightX + shellSize * 0.08, topY - shellSize * 0.05, shellSize * 0.04, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.restore();
+  }
+
   function drawAiAskShell(cx, cy, size, now){
     const bob = Math.sin(now * 0.0028) * (size * 0.025);
     const y0 = cy + bob;
@@ -668,6 +789,7 @@
     drawEye(w * 0.5 - eyeGap, centerY - eyeRadius * 0.45, eyeRadius, mood, blink, false);
     drawEye(w * 0.5 + eyeGap, centerY - eyeRadius * 0.45, eyeRadius, mood, blink, true);
     drawMouth(w * 0.5, centerY + eyeRadius * 1.15, shellSize * 0.34, mood, now);
+    drawMoodEffects(w * 0.5, centerY, shellSize, mood, now);
 
     requestAnimationFrame(drawRobot);
   }
