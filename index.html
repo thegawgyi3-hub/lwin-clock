@@ -41,6 +41,7 @@
   .ampm{font-size:clamp(22px,4.5vw,44px);font-weight:700;color:#5ec8ff;text-transform:uppercase;}
   .date{font-size:clamp(17px,3.4vw,30px);opacity:.92;}
   .status{margin-top:6px;font-size:clamp(16px,3vw,26px);color:#ffd166;max-width:92vw;}
+  .time-src{position:fixed;bottom:62px;right:16px;z-index:3;font-size:12px;opacity:.65;}
 
   .ticker{
     position:fixed;left:0;right:0;bottom:0;height:54px;z-index:3;
@@ -80,12 +81,15 @@
     <div class="status" id="status">Lwin Mobile · သဲကောကြီး</div>
   </div>
 
+  <div class="time-src" id="timeSrc">Net Time: Syncing...</div>
+
   <div class="ticker">
     <div class="ticker-tag">BBC NEWS</div>
     <div class="ticker-track" id="newsTrack">သတင်းခေါင်းစဉ်များ ခေါ်ယူနေသည်...</div>
   </div>
 
 <script>
+  const TZ = "Asia/Yangon";
   const LAT = 19.63, LON = 96.38, PLACE_LABEL = "လယ်ဝေး";
   const BBC_RSS = "https://feeds.bbci.co.uk/burmese/rss.xml";
   const RSS_PROXY = `https://api.rss2json.com/v1/api.json?rss_url=${encodeURIComponent(BBC_RSS)}`;
@@ -97,17 +101,75 @@
   const statusEl = document.getElementById("status");
   const weatherEl = document.getElementById("weather");
   const newsTrackEl = document.getElementById("newsTrack");
+  const timeSrcEl = document.getElementById("timeSrc");
   const boxEl = document.getElementById("box");
 
+  // Offset (ms) between internet server time and device clock
+  let netOffsetMs = 0;
+  let hasNetTime = false;
+
+  async function syncInternetTime(){
+    const endpoints = [
+      "https://worldtimeapi.org/api/timezone/Asia/Yangon",
+      "https://timeapi.io/api/time/current/zone?timeZone=Asia%2FYangon"
+    ];
+
+    for (const url of endpoints) {
+      try {
+        const res = await fetch(url, { cache: "no-store" });
+        if (!res.ok) continue;
+        const data = await res.json();
+
+        let serverMs = null;
+        if (data.datetime) {
+          // timeapi.io may omit Z; treat as Asia/Yangon if no offset
+          const raw = data.datetime;
+          serverMs = Date.parse(raw);
+        } else if (typeof data.unixtime === "number") {
+          serverMs = data.unixtime * 1000;
+        }
+
+        if (serverMs && !Number.isNaN(serverMs)) {
+          netOffsetMs = serverMs - Date.now();
+          hasNetTime = true;
+          timeSrcEl.textContent = "Net Time: Synced (Asia/Yangon)";
+          updateClock();
+          return;
+        }
+      } catch {
+        // try next endpoint
+      }
+    }
+
+    timeSrcEl.textContent = hasNetTime
+      ? "Net Time: Cached offset"
+      : "Net Time: Device fallback";
+  }
+
+  function getSyncedDate(){
+    return new Date(Date.now() + (hasNetTime ? netOffsetMs : 0));
+  }
+
   function updateClock(){
-    const now = new Date();
+    const now = getSyncedDate();
     const parts = new Intl.DateTimeFormat("en-US", {
-      hour:"2-digit", minute:"2-digit", second:"2-digit", hour12:true
+      timeZone: TZ,
+      hour: "2-digit", minute: "2-digit", second: "2-digit", hour12: true
     }).formatToParts(now);
+
     clockEl.textContent = `${parts.find(p=>p.type==="hour")?.value||"--"}:${parts.find(p=>p.type==="minute")?.value||"--"}:${parts.find(p=>p.type==="second")?.value||"--"}`;
     ampmEl.textContent = parts.find(p=>p.type==="dayPeriod")?.value || "";
-    dateEl.textContent = now.toLocaleDateString("my-MM", { weekday:"long", year:"numeric", month:"long", day:"numeric" });
-    const h = now.getHours();
+
+    dateEl.textContent = now.toLocaleDateString("my-MM", {
+      timeZone: TZ,
+      weekday:"long", year:"numeric", month:"long", day:"numeric"
+    });
+
+    const hourStr = new Intl.DateTimeFormat("en-GB", {
+      timeZone: TZ, hour: "2-digit", hour12: false
+    }).format(now);
+    const h = parseInt(hourStr, 10);
+
     if (h >= 7 && h < 20) {
       periodEl.textContent = "SHOP OPEN";
       statusEl.textContent = "Lwin Mobile · ဖုန်းပြုပြင်ရေးနှင့် ဆက်စပ်ပစ္စည်း";
@@ -155,18 +217,16 @@
     }
   }
 
-  // နာရီနဲ့ လိုက်ဖက်မယ့် Tech Nodes & Pulse Rings Animation
+  // Tech Nodes & Pulse Rings Animation
   const canvas = document.getElementById("animCanvas");
   const ctx = canvas.getContext("2d");
-  let nodes = [];
-  let rings = [];
+  let nodes = [], rings = [];
 
   function resize(){
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
     canvas.width = window.innerWidth * dpr;
     canvas.height = window.innerHeight * dpr;
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-
     const count = Math.max(18, Math.min(42, Math.floor((window.innerWidth * window.innerHeight) / 26000)));
     nodes = Array.from({ length: count }, () => ({
       x: Math.random() * window.innerWidth,
@@ -179,58 +239,38 @@
   resize();
   window.addEventListener("resize", resize);
 
-  // စက္ကန့်တိုင်း ဗဟိုကနေ pulse ring ထွက်စေခြင်း
   setInterval(() => {
-    rings.push({
-      x: window.innerWidth / 2,
-      y: window.innerHeight / 2 - 20,
-      radius: 40,
-      alpha: 0.45
-    });
+    rings.push({ x: window.innerWidth / 2, y: window.innerHeight / 2 - 20, radius: 40, alpha: 0.45 });
   }, 2400);
 
   function drawAnim(){
-    const w = window.innerWidth;
-    const h = window.innerHeight;
-
+    const w = window.innerWidth, h = window.innerHeight;
     ctx.fillStyle = "rgba(4, 8, 18, 0.28)";
     ctx.fillRect(0, 0, w, h);
 
-    // Subtle radar/pulse rings
     for (let i = rings.length - 1; i >= 0; i--) {
       const rg = rings[i];
-      rg.radius += 1.4;
-      rg.alpha -= 0.0045;
+      rg.radius += 1.4; rg.alpha -= 0.0045;
       if (rg.alpha <= 0) { rings.splice(i, 1); continue; }
-      ctx.beginPath();
-      ctx.arc(rg.x, rg.y, rg.radius, 0, Math.PI * 2);
+      ctx.beginPath(); ctx.arc(rg.x, rg.y, rg.radius, 0, Math.PI * 2);
       ctx.strokeStyle = `rgba(56, 189, 248, ${rg.alpha.toFixed(3)})`;
-      ctx.lineWidth = 1.4;
-      ctx.stroke();
+      ctx.lineWidth = 1.4; ctx.stroke();
     }
 
-    // Connected nodes
     for (let i = 0; i < nodes.length; i++) {
       const a = nodes[i];
       a.x += a.vx; a.y += a.vy;
       if (a.x < 0 || a.x > w) a.vx *= -1;
       if (a.y < 0 || a.y > h) a.vy *= -1;
-
-      ctx.beginPath();
-      ctx.arc(a.x, a.y, a.r, 0, Math.PI * 2);
-      ctx.fillStyle = "rgba(125, 211, 252, 0.7)";
-      ctx.fill();
-
+      ctx.beginPath(); ctx.arc(a.x, a.y, a.r, 0, Math.PI * 2);
+      ctx.fillStyle = "rgba(125, 211, 252, 0.7)"; ctx.fill();
       for (let j = i + 1; j < nodes.length; j++) {
         const b = nodes[j];
         const dist = Math.hypot(a.x - b.x, a.y - b.y);
         if (dist < 135) {
-          ctx.beginPath();
-          ctx.moveTo(a.x, a.y);
-          ctx.lineTo(b.x, b.y);
+          ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y);
           ctx.strokeStyle = `rgba(56, 189, 248, ${(1 - dist / 135) * 0.22})`;
-          ctx.lineWidth = 1;
-          ctx.stroke();
+          ctx.lineWidth = 1; ctx.stroke();
         }
       }
     }
@@ -245,9 +285,14 @@
     boxEl.style.transform = `translate(${x}px, ${y}px)`;
   }, 60000);
 
-  updateClock(); setInterval(updateClock, 1000);
-  updateWeather(); setInterval(updateWeather, 900000);
-  updateNews(); setInterval(updateNews, 1800000);
+  updateClock();
+  setInterval(updateClock, 1000);
+  syncInternetTime();
+  setInterval(syncInternetTime, 30 * 60 * 1000); // မိနစ် ၃၀ တစ်ခါ internet time ပြန်ညှိ
+  updateWeather();
+  setInterval(updateWeather, 15 * 60 * 1000);
+  updateNews();
+  setInterval(updateNews, 30 * 60 * 1000);
 </script>
 </body>
 </html>
