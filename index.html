@@ -239,7 +239,7 @@
   });
   document.addEventListener("fullscreenchange", syncFsLabel);
 
-  // Robot Eyes Canvas
+  // Robot Face Canvas
   const canvas = document.getElementById("robotCanvas");
   const ctx = canvas.getContext("2d");
   const moods = ["happy", "scan", "wink", "sleepy"];
@@ -250,11 +250,13 @@
   let blinkAmount = 0;
   let blinking = false;
   let nextBlinkAt = performance.now() + 2400;
+  let talkUntil = 0;
   let faceShiftX = 0, faceShiftY = 0;
 
   moodBtn?.addEventListener("click", () => {
     moodIndex = (moodIndex + 1) % moods.length;
     moodTimer = 0;
+    talkUntil = performance.now() + 1800;
   });
 
   canvas.addEventListener("pointerdown", (e) => {
@@ -263,6 +265,7 @@
     targetLookY = ((e.clientY - rect.top) / rect.height - 0.5) * 2;
     moodIndex = 0;
     moodTimer = 0;
+    talkUntil = performance.now() + 2200;
   });
 
   function resizeRobot(){
@@ -288,9 +291,11 @@
     if (moodTimer % 9 === 0) {
       moodIndex = (moodIndex + 1) % 3;
     }
+    if (moodTimer % 7 === 0) {
+      talkUntil = performance.now() + 1600;
+    }
   }, 2200);
 
-  // Burn-in shift
   setInterval(() => {
     faceShiftX = Math.floor(Math.random() * 24 - 12);
     faceShiftY = Math.floor(Math.random() * 14 - 7);
@@ -307,24 +312,20 @@
     ctx.save();
     ctx.translate(cx + offsetX, cy + offsetY);
 
-    // Glow
     ctx.shadowColor = moodName === "scan" ? "#38bdf8" : "#67e8f9";
     ctx.shadowBlur = 28;
 
-    // Eye body
     ctx.beginPath();
     ctx.roundRect(-w / 2, -curH / 2, w, curH, rx);
     ctx.fillStyle = "#38bdf8";
     ctx.fill();
 
-    // Inner highlight
     ctx.shadowBlur = 0;
     ctx.beginPath();
     ctx.roundRect(-w * 0.22, -curH * 0.28, w * 0.22, curH * 0.26, 8);
     ctx.fillStyle = "rgba(255,255,255,0.68)";
     ctx.fill();
 
-    // Mood masks
     ctx.fillStyle = "#040812";
     if (moodName === "happy") {
       ctx.beginPath();
@@ -354,12 +355,64 @@
     ctx.restore();
   }
 
+  function drawMouth(cx, cy, eyeW, mood, nowMs){
+    const moodName = moods[mood];
+    const isTalking = nowMs < talkUntil && moodName !== "sleepy";
+    const mouthW = Math.min(130, Math.max(68, eyeW * 0.78));
+    const offsetX = lookX * 16;
+    const offsetY = lookY * 9;
+
+    ctx.save();
+    ctx.translate(cx + offsetX, cy + offsetY);
+    ctx.strokeStyle = "#67e8f9";
+    ctx.fillStyle = "rgba(56, 189, 248, 0.25)";
+    ctx.shadowColor = "#38bdf8";
+    ctx.shadowBlur = 16;
+    ctx.lineWidth = 6;
+    ctx.lineCap = "round";
+
+    if (moodName === "sleepy") {
+      ctx.beginPath();
+      ctx.arc(0, -6, 11, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+      return;
+    }
+
+    if (isTalking) {
+      const openH = 8 + Math.abs(Math.sin(nowMs * 0.022)) * 22;
+      ctx.beginPath();
+      ctx.roundRect(-mouthW * 0.42, -openH / 2, mouthW * 0.84, openH, openH / 2);
+      ctx.fill();
+      ctx.stroke();
+    } else if (moodName === "scan") {
+      const bars = 7;
+      const gap = mouthW / bars;
+      for (let i = 0; i < bars; i++) {
+        const bh = 6 + Math.abs(Math.sin(nowMs * 0.01 + i * 0.85)) * 20;
+        const bx = -mouthW / 2 + i * gap + 4;
+        ctx.fillRect(bx, -bh / 2, Math.max(4, gap - 8), bh);
+      }
+    } else if (moodName === "wink") {
+      ctx.beginPath();
+      ctx.moveTo(-mouthW * 0.45, -4);
+      ctx.quadraticCurveTo(mouthW * 0.15, 22, mouthW * 0.5, -10);
+      ctx.stroke();
+    } else {
+      ctx.beginPath();
+      ctx.moveTo(-mouthW * 0.5, -6);
+      ctx.quadraticCurveTo(0, 22, mouthW * 0.5, -6);
+      ctx.stroke();
+    }
+
+    ctx.restore();
+  }
+
   function renderRobot(nowMs){
     const w = window.innerWidth;
     const h = window.innerHeight;
     ctx.clearRect(0, 0, w, h);
 
-    // Subtle grid backdrop
     ctx.strokeStyle = "rgba(56, 189, 248, 0.07)";
     ctx.lineWidth = 1;
     const step = 44;
@@ -370,7 +423,6 @@
       ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke();
     }
 
-    // Blink state machine
     if (!blinking && nowMs >= nextBlinkAt) {
       blinking = true;
     }
@@ -389,13 +441,14 @@
     lookY += (targetLookY - lookY) * 0.08;
 
     const centerX = w * 0.5 + faceShiftX;
-    const centerY = h * 0.46 + faceShiftY;
-    const eyeW = Math.min(180, Math.max(96, w * 0.16));
-    const eyeH = Math.min(150, Math.max(76, h * 0.25));
+    const centerY = h * 0.43 + faceShiftY;
+    const eyeW = Math.min(165, Math.max(88, w * 0.145));
+    const eyeH = Math.min(132, Math.max(68, h * 0.21));
     const gap = eyeW * 0.92;
 
-    drawEye(centerX - gap, centerY, eyeW, eyeH, 36, moodIndex, false, nowMs);
-    drawEye(centerX + gap, centerY, eyeW, eyeH, 36, moodIndex, true, nowMs);
+    drawEye(centerX - gap, centerY, eyeW, eyeH, 34, moodIndex, false, nowMs);
+    drawEye(centerX + gap, centerY, eyeW, eyeH, 34, moodIndex, true, nowMs);
+    drawMouth(centerX, centerY + eyeH * 0.78, eyeW, moodIndex, nowMs);
 
     requestAnimationFrame(renderRobot);
   }
