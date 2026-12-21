@@ -6,19 +6,23 @@
 <title>Lwin Mobile Smart Display</title>
 <style>
   html,body{
-    margin:0;height:100%;background:#05080e;color:#eef6ff;
+    margin:0;height:100%;background:#040811;color:#eef6ff;
     overflow:hidden;font-family:system-ui,-apple-system,sans-serif;
   }
-  .bg-wrap{position:fixed;inset:0;z-index:0;overflow:hidden;background:#05080e;}
+  .bg-wrap{position:fixed;inset:0;z-index:0;overflow:hidden;background:#040811;}
+  canvas.tech-bg{
+    position:absolute;inset:0;width:100%;height:100%;
+    opacity:.42;
+  }
   video{
     position:absolute;inset:0;width:100%;height:100%;
     object-fit:cover;opacity:0;transition:opacity 1s ease;
-    filter:brightness(.52) saturate(1.18);
+    filter:brightness(.48) contrast(1.12) saturate(1.2);
   }
   video.active{opacity:1;}
   .scrim{
     position:fixed;inset:0;z-index:1;
-    background:radial-gradient(circle at center, rgba(5,8,14,.32) 0%, rgba(5,8,14,.84) 100%);
+    background:radial-gradient(circle at center, rgba(4,8,17,.35) 0%, rgba(4,8,17,.86) 100%);
   }
   .wrap{
     position:relative;z-index:2;height:100%;
@@ -29,32 +33,33 @@
   .top-row{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:center;}
   .pill{
     font-size:clamp(13px,2.2vw,19px);padding:6px 14px;border-radius:999px;
-    background:rgba(15,32,54,.78);border:1px solid rgba(124,196,255,.35);
-    color:#8fd0ff;backdrop-filter:blur(6px);
+    background:rgba(12,28,50,.8);border:1px solid rgba(94,200,255,.38);
+    color:#88d6ff;backdrop-filter:blur(6px);
   }
   .weather-pill{
-    color:#ffe39f;border-color:rgba(255,209,102,.4);
-    background:rgba(42,32,10,.72);
+    color:#ffe39f;border-color:rgba(255,209,102,.42);
+    background:rgba(38,29,10,.76);
   }
   .clock-wrap{display:flex;align-items:baseline;justify-content:center;gap:12px;}
   .clock{
     font-size:clamp(56px,15vw,136px);font-weight:800;line-height:1;
-    letter-spacing:2px;text-shadow:0 6px 28px rgba(0,0,0,.65);
+    letter-spacing:2px;text-shadow:0 6px 28px rgba(0,0,0,.7);
   }
   .ampm{
     font-size:clamp(22px,4.5vw,44px);font-weight:700;
-    color:#7cc4ff;text-transform:uppercase;
+    color:#5ec8ff;text-transform:uppercase;
   }
-  .date{font-size:clamp(17px,3.4vw,30px);opacity:.92;text-shadow:0 3px 16px rgba(0,0,0,.7);}
+  .date{font-size:clamp(17px,3.4vw,30px);opacity:.92;text-shadow:0 3px 16px rgba(0,0,0,.75);}
   .status{
     margin-top:6px;font-size:clamp(16px,3vw,26px);color:#ffd166;
-    max-width:92vw;text-shadow:0 3px 14px rgba(0,0,0,.75);
+    max-width:92vw;text-shadow:0 3px 14px rgba(0,0,0,.8);
   }
 </style>
 </head>
 <body>
   <div class="bg-wrap">
-    <video id="vidA" class="active" muted playsinline preload="auto"></video>
+    <canvas class="tech-bg" id="techCanvas"></canvas>
+    <video id="vidA" muted playsinline preload="auto"></video>
     <video id="vidB" muted playsinline preload="auto"></video>
   </div>
   <div class="scrim"></div>
@@ -73,12 +78,12 @@
   </div>
 
 <script>
-  // ဖုန်းဆိုင်/နည်းပညာ/ပြုပြင်ရေး video playlist (အလိုအလျောက် crossfade ဖြင့် ပြောင်းမည်)
+  // IT နည်းပညာ / Server / Circuit video playlist (အလိုအလျောက် crossfade ဖြင့် ပြောင်းမည်)
   const VIDEO_PLAYLIST = [
-    "https://assets.mixkit.co/videos/42874/42874-720.mp4",
-    "https://assets.mixkit.co/videos/42877/42877-720.mp4",
-    "https://assets.mixkit.co/videos/42860/42860-720.mp4",
-    "https://assets.mixkit.co/videos/42866/42866-720.mp4"
+    "https://assets.mixkit.co/videos/43083/43083-720.mp4",
+    "https://assets.mixkit.co/videos/43086/43086-720.mp4",
+    "https://assets.mixkit.co/videos/43089/43089-720.mp4",
+    "https://assets.mixkit.co/videos/42874/42874-720.mp4"
   ];
 
   // မိုးလေဝသ တည်နေရာ (လယ်ဝေး / နေပြည်တော် ဝန်းကျင်)
@@ -149,10 +154,53 @@
     }
   }
 
-  // Video playlist crossfade + link error ဖြစ်ရင် နောက်တစ်ခုသို့ ကျော်သွားခြင်း
+  // IT Tech Canvas fallback (video load မရချိန်/ကြားထဲမှာလည်း circuit grid & pulse ပြရန်)
+  const canvas = document.getElementById("techCanvas");
+  const ctx = canvas.getContext("2d");
+  let pulses = [];
+  function resizeCanvas(){
+    canvas.width = window.innerWidth;
+    canvas.height = window.innerHeight;
+    pulses = Array.from({ length: 18 }, () => ({
+      x: Math.random() * canvas.width,
+      y: Math.random() * canvas.height,
+      vx: (Math.random() > 0.5 ? 1 : -1) * (1.2 + Math.random() * 2.2),
+      vy: 0
+    }));
+  }
+  resizeCanvas();
+  window.addEventListener("resize", resizeCanvas);
+
+  function drawTech(){
+    ctx.fillStyle = "rgba(4, 8, 17, 0.18)";
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+    ctx.strokeStyle = "rgba(56, 189, 248, 0.11)";
+    ctx.lineWidth = 1;
+    const step = 48;
+    for (let x = 0; x < canvas.width; x += step) {
+      ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, canvas.height); ctx.stroke();
+    }
+    for (let y = 0; y < canvas.height; y += step) {
+      ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(canvas.width, y); ctx.stroke();
+    }
+
+    for (const p of pulses) {
+      p.x += p.vx;
+      if (p.x < 0) p.x = canvas.width;
+      if (p.x > canvas.width) p.x = 0;
+      ctx.fillStyle = "#38bdf8";
+      ctx.fillRect(p.x, p.y, 18, 2);
+    }
+    requestAnimationFrame(drawTech);
+  }
+  drawTech();
+
+  // Video playlist crossfade + error fallback
   const vids = [document.getElementById("vidA"), document.getElementById("vidB")];
   let activeIdx = 0;
   let playIdx = 0;
+  let failStreak = 0;
 
   function loadInto(el, idx){
     if (!VIDEO_PLAYLIST.length) return;
@@ -162,6 +210,13 @@
 
   function swapNext(fromError = false){
     if (!VIDEO_PLAYLIST.length) return;
+    if (fromError) {
+      failStreak++;
+      if (failStreak >= VIDEO_PLAYLIST.length * 2) return; // Canvas fallback ဖြင့် ဆက်သွားမည်
+    } else {
+      failStreak = 0;
+    }
+
     playIdx = (playIdx + 1) % VIDEO_PLAYLIST.length;
     const nextIdx = activeIdx === 0 ? 1 : 0;
     const currentEl = vids[activeIdx];
@@ -169,6 +224,7 @@
 
     loadInto(nextEl, playIdx);
     const onReady = () => {
+      failStreak = 0;
       nextEl.removeEventListener("canplay", onReady);
       nextEl.play().catch(() => {});
       nextEl.classList.add("active");
@@ -176,16 +232,17 @@
       activeIdx = nextIdx;
     };
     nextEl.addEventListener("canplay", onReady);
-    nextEl.onerror = () => {
-      if (!fromError) setTimeout(() => swapNext(true), 1200);
-    };
+    nextEl.onerror = () => setTimeout(() => swapNext(true), 1200);
     nextEl.onended = () => swapNext(false);
   }
 
   function startPlaylist(){
     if (!VIDEO_PLAYLIST.length) return;
     loadInto(vids[0], 0);
-    vids[0].play().catch(() => {});
+    vids[0].addEventListener("canplay", () => {
+      vids[0].classList.add("active");
+      vids[0].play().catch(() => {});
+    }, { once: true });
     vids[0].onended = () => swapNext(false);
     vids[0].onerror = () => setTimeout(() => swapNext(true), 1500);
   }
