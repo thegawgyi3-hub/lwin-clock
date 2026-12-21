@@ -5,39 +5,117 @@
 <meta name="viewport" content="width=device-width,initial-scale=1" />
 <title>Lwin Mobile Smart Display</title>
 <style>
-  html,body{margin:0;height:100%;background:#06090f;color:#eef6ff;overflow:hidden;font-family:system-ui,sans-serif;}
-  .wrap{height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:24px;box-sizing:border-box;text-align:center;transition:transform .9s ease;}
-  .badge{font-size:clamp(13px,2.4vw,20px);padding:6px 14px;border-radius:999px;background:#112238;color:#7cc4ff;letter-spacing:.5px;}
-  .clock{font-size:clamp(54px,16vw,140px);font-weight:800;line-height:1;letter-spacing:2px;}
-  .date{font-size:clamp(18px,3.8vw,32px);opacity:.85;}
-  .status{margin-top:8px;font-size:clamp(16px,3.2vw,28px);color:#ffd166;max-width:90vw;}
+  html,body{
+    margin:0;height:100%;background:#05080e;color:#eef6ff;
+    overflow:hidden;font-family:system-ui,-apple-system,sans-serif;
+  }
+  .bg-wrap{position:fixed;inset:0;z-index:0;overflow:hidden;background:#05080e;}
+  video{
+    position:absolute;inset:0;width:100%;height:100%;
+    object-fit:cover;opacity:0;transition:opacity 1s ease;
+    filter:brightness(.55) saturate(1.15);
+  }
+  video.active{opacity:1;}
+  .scrim{
+    position:fixed;inset:0;z-index:1;
+    background:radial-gradient(circle at center, rgba(5,8,14,.35) 0%, rgba(5,8,14,.82) 100%);
+  }
+  .wrap{
+    position:relative;z-index:2;height:100%;
+    display:flex;flex-direction:column;align-items:center;justify-content:center;
+    gap:14px;padding:24px;box-sizing:border-box;text-align:center;
+    transition:transform .9s ease;
+  }
+  .top-row{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:center;}
+  .pill{
+    font-size:clamp(13px,2.2vw,19px);padding:6px 14px;border-radius:999px;
+    background:rgba(15,32,54,.78);border:1px solid rgba(124,196,255,.35);
+    color:#8fd0ff;backdrop-filter:blur(6px);
+  }
+  .weather-pill{
+    color:#ffe39f;border-color:rgba(255,209,102,.4);
+    background:rgba(42,32,10,.72);
+  }
+  .clock-wrap{display:flex;align-items:baseline;justify-content:center;gap:12px;}
+  .clock{
+    font-size:clamp(56px,15vw,136px);font-weight:800;line-height:1;
+    letter-spacing:2px;text-shadow:0 6px 28px rgba(0,0,0,.65);
+  }
+  .ampm{
+    font-size:clamp(22px,4.5vw,44px);font-weight:700;
+    color:#7cc4ff;text-transform:uppercase;
+  }
+  .date{font-size:clamp(17px,3.4vw,30px);opacity:.92;text-shadow:0 3px 16px rgba(0,0,0,.7);}
+  .status{
+    margin-top:6px;font-size:clamp(16px,3vw,26px);color:#ffd166;
+    max-width:92vw;text-shadow:0 3px 14px rgba(0,0,0,.75);
+  }
 </style>
 </head>
 <body>
+  <div class="bg-wrap">
+    <video id="vidA" class="active" muted playsinline preload="auto"></video>
+    <video id="vidB" muted playsinline preload="auto"></video>
+  </div>
+  <div class="scrim"></div>
+
   <div class="wrap" id="box">
-    <div class="badge" id="period">SHOP OPEN</div>
-    <div class="clock" id="clock">--:--:--</div>
+    <div class="top-row">
+      <div class="pill" id="period">SHOP OPEN</div>
+      <div class="pill weather-pill" id="weather">မိုးလေဝသ ရှာနေသည်...</div>
+    </div>
+    <div class="clock-wrap">
+      <div class="clock" id="clock">--:--:--</div>
+      <div class="ampm" id="ampm">--</div>
+    </div>
     <div class="date" id="date">---</div>
     <div class="status" id="status">Lwin Mobile · သဲကောကြီး</div>
   </div>
+
 <script>
+  // ၁) ဖုန်းဆိုင်/နည်းပညာ video playlist (ကိုယ့် MP4 direct URL တွေနဲ့ အစားထိုးနိုင်ပါတယ်)
+  const VIDEO_PLAYLIST = [
+    "https://assets.mixkit.co/videos/preview/mixkit-man-working-on-a-circuit-board-42874-large.mp4",
+    "https://assets.mixkit.co/videos/preview/mixkit-close-up-of-soldering-a-circuit-board-42877-large.mp4",
+    "https://assets.mixkit.co/videos/preview/mixkit-hands-typing-on-a-smartphone-screen-42860-large.mp4"
+  ];
+
+  // ၂) မိုးလေဝသ တည်နေရာ (လယ်ဝေး / နေပြည်တော် ဝန်းကျင်)
+  const LAT = 19.63;
+  const LON = 96.38;
+  const PLACE_LABEL = "လယ်ဝေး";
+
   const clockEl = document.getElementById("clock");
+  const ampmEl = document.getElementById("ampm");
   const dateEl = document.getElementById("date");
   const periodEl = document.getElementById("period");
   const statusEl = document.getElementById("status");
+  const weatherEl = document.getElementById("weather");
   const boxEl = document.getElementById("box");
 
   function updateClock(){
     const now = new Date();
-    clockEl.textContent = now.toLocaleTimeString("en-GB", { hour12:false });
+    const parts = new Intl.DateTimeFormat("en-US", {
+      hour: "2-digit", minute: "2-digit", second: "2-digit", hour12: true
+    }).formatToParts(now);
+
+    const h = parts.find(p => p.type === "hour")?.value || "--";
+    const m = parts.find(p => p.type === "minute")?.value || "--";
+    const s = parts.find(p => p.type === "second")?.value || "--";
+    const dp = parts.find(p => p.type === "dayPeriod")?.value || "";
+
+    clockEl.textContent = `${h}:${m}:${s}`;
+    ampmEl.textContent = dp;
+
     dateEl.textContent = now.toLocaleDateString("my-MM", {
       weekday:"long", year:"numeric", month:"long", day:"numeric"
     });
-    const h = now.getHours();
-    if (h >= 7 && h < 20) {
+
+    const hour24 = now.getHours();
+    if (hour24 >= 7 && hour24 < 20) {
       periodEl.textContent = "SHOP OPEN";
       statusEl.textContent = "Lwin Mobile · ဖုန်းပြုပြင်ရေးနှင့် ဆက်စပ်ပစ္စည်း";
-    } else if (h >= 20 && h < 22) {
+    } else if (hour24 >= 20 && hour24 < 22) {
       periodEl.textContent = "CLOSING SOON";
       statusEl.textContent = "Lwin Mobile · ယနေ့ ဝန်ဆောင်မှု ပြီးဆုံးခါနီး";
     } else {
@@ -46,6 +124,67 @@
     }
   }
 
+  function weatherTextFromCode(code){
+    if (code === 0) return "ကြည်လင်";
+    if ([1,2].includes(code)) return "တိမ်အနည်းငယ်";
+    if (code === 3) return "တိမ်ထူ";
+    if ([45,48].includes(code)) return "နှင်း/မြူ";
+    if ([51,53,55,61,63,65,80,81,82].includes(code)) return "မိုးရွာနိုင်";
+    if ([95,96,99].includes(code)) return "မိုးကြိုး/မိုးသက်";
+    return "ပုံမှန်";
+  }
+
+  async function updateWeather(){
+    try {
+      const url = `https://api.open-meteo.com/v1/forecast?latitude=${LAT}&longitude=${LON}&current=temperature_2m,weather_code&timezone=Asia%2FYangon`;
+      const res = await fetch(url, { cache:"no-store" });
+      if (!res.ok) throw new Error("Weather HTTP " + res.status);
+      const data = await res.json();
+      const temp = Math.round(data.current?.temperature_2m);
+      const code = data.current?.weather_code;
+      weatherEl.textContent = `${PLACE_LABEL} · ${temp}°C · ${weatherTextFromCode(code)}`;
+    } catch {
+      weatherEl.textContent = `${PLACE_LABEL} · Weather unavailable`;
+    }
+  }
+
+  // Video playlist crossfade (တစ်ခုပြီးတစ်ခု ဆက်တိုက်ပြရန်)
+  const vids = [document.getElementById("vidA"), document.getElementById("vidB")];
+  let activeIdx = 0;
+  let playIdx = 0;
+
+  function loadInto(el, idx){
+    if (!VIDEO_PLAYLIST.length) return;
+    el.src = VIDEO_PLAYLIST[idx % VIDEO_PLAYLIST.length];
+    el.load();
+  }
+
+  function startPlaylist(){
+    if (!VIDEO_PLAYLIST.length) return;
+    loadInto(vids[0], 0);
+    vids[0].play().catch(() => {});
+
+    const swapNext = () => {
+      playIdx = (playIdx + 1) % VIDEO_PLAYLIST.length;
+      const nextIdx = activeIdx === 0 ? 1 : 0;
+      const currentEl = vids[activeIdx];
+      const nextEl = vids[nextIdx];
+
+      loadInto(nextEl, playIdx);
+      nextEl.oncanplay = () => {
+        nextEl.oncanplay = null;
+        nextEl.play().catch(() => {});
+        nextEl.classList.add("active");
+        currentEl.classList.remove("active");
+        activeIdx = nextIdx;
+        nextEl.onended = swapNext;
+      };
+    };
+
+    vids[0].onended = swapNext;
+  }
+
+  // OLED/LCD burn-in ကာကွယ်ရန် ၁ မိနစ်တစ်ခါ pixel အနည်းငယ် ရွှေ့ခြင်း
   setInterval(() => {
     const x = Math.floor(Math.random() * 24 - 12);
     const y = Math.floor(Math.random() * 24 - 12);
@@ -54,6 +193,9 @@
 
   updateClock();
   setInterval(updateClock, 1000);
+  updateWeather();
+  setInterval(updateWeather, 900000); // ၁၅ မိနစ်တစ်ခါ refresh
+  startPlaylist();
 </script>
 </body>
 </html>
