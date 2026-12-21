@@ -188,6 +188,7 @@
   const RSS_PROXY = `https://api.rss2json.com/v1/api.json?rss_url=${encodeURIComponent(BBC_RSS)}`;
   const NEWS_POLL_MS = 5 * 60 * 1000;
   const AUTO_MOOD_MS = 60 * 1000;
+  const MOOD_TOAST_MS = 10 * 1000;
 
   const goodsItems = [
     "LCD · Touch · Battery · IC",
@@ -406,7 +407,7 @@
     moodToastEl.textContent = moodLabels[mood] || mood.toUpperCase();
     moodToastEl.classList.add("show");
     clearTimeout(toastTimer);
-    toastTimer = setTimeout(() => moodToastEl.classList.remove("show"), 1500);
+    toastTimer = setTimeout(() => moodToastEl.classList.remove("show"), MOOD_TOAST_MS);
   }
 
   function applyMood(index, showToast = true){
