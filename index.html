@@ -187,7 +187,7 @@
   const BBC_RSS = "https://feeds.bbci.co.uk/burmese/rss.xml";
   const RSS_PROXY = `https://api.rss2json.com/v1/api.json?rss_url=${encodeURIComponent(BBC_RSS)}`;
   const NEWS_POLL_MS = 5 * 60 * 1000;
-  const AUTO_MOOD_MS = 6 * 1000;
+  const AUTO_MOOD_MS = 60 * 1000;
 
   const goodsItems = [
     "LCD · Touch · Battery · IC",
@@ -431,7 +431,7 @@
 
   applyMood(0, false);
 
-  // Auto-cycle face moods every 6 seconds
+  // Auto-cycle face moods every 60 seconds
   setInterval(() => {
     if (document.hidden || moodLocked) return;
     nextMood(true);
