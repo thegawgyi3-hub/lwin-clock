@@ -74,22 +74,32 @@
 
   .ticker{
     position:fixed;left:0;right:0;bottom:0;height:62px;z-index:3;
-    display:flex;align-items:center;overflow:hidden;
+    display:flex;align-items:stretch;overflow:hidden;
     background:rgba(5,12,24,.96);border-top:1px solid rgba(94,200,255,.32);
   }
   .ticker-tag{
+    position:relative;z-index:2;
     flex:0 0 auto;height:100%;padding:0 16px;
     display:flex;align-items:center;font-weight:800;font-size:clamp(13px,1.8vw,16px);
     background:#b91c1c;color:#fff;letter-spacing:.6px;
+    box-shadow:6px 0 16px rgba(0,0,0,.65);
+  }
+  .ticker-viewport{
+    position:relative;z-index:1;
+    flex:1;min-width:0;height:100%;
+    overflow:hidden;display:flex;align-items:center;
   }
   .ticker-track{
-    display:flex;white-space:nowrap;align-items:center;
-    animation:scrollNews 38s linear infinite;
-    padding-left:22px;font-size:clamp(16px,2.3vw,22px);font-weight:600;color:#eef6ff;
+    display:flex;width:max-content;white-space:nowrap;align-items:center;
+    animation:scrollNews 42s linear infinite;
+    font-size:clamp(16px,2.3vw,22px);font-weight:600;color:#eef6ff;
+  }
+  .ticker-item{
+    display:inline-block;padding:0 36px 0 18px;
   }
   @keyframes scrollNews{
     0%{transform:translateX(0);}
-    100%{transform:translateX(-100%);}
+    100%{transform:translateX(-50%);}
   }
 </style>
 </head>
@@ -127,7 +137,12 @@
 
   <div class="ticker">
     <div class="ticker-tag">BBC NEWS</div>
-    <div class="ticker-track" id="newsTrack">သတင်းခေါင်းစဉ်များ ခေါ်ယူနေသည်...</div>
+    <div class="ticker-viewport">
+      <div class="ticker-track" id="newsTrack">
+        <span class="ticker-item">သတင်းခေါင်းစဉ်များ ခေါ်ယူနေသည်...</span>
+        <span class="ticker-item" aria-hidden="true">သတင်းခေါင်းစဉ်များ ခေါ်ယူနေသည်...</span>
+      </div>
+    </div>
   </div>
 
 <script>
@@ -235,18 +250,30 @@
     }
   }
 
+  function setTickerText(text){
+    newsTrackEl.innerHTML = "";
+    const a = document.createElement("span");
+    a.className = "ticker-item";
+    a.textContent = text;
+    const b = document.createElement("span");
+    b.className = "ticker-item";
+    b.setAttribute("aria-hidden", "true");
+    b.textContent = text;
+    newsTrackEl.append(a, b);
+  }
+
   async function updateNews(){
     try {
       const res = await fetch(RSS_PROXY, { cache:"no-store" });
       const data = await res.json();
       const titles = (data.items || []).slice(0, 8).map(i => i.title).filter(Boolean);
       if (titles.length) {
-        newsTrackEl.textContent = titles.join("   •   ");
+        setTickerText(titles.join("   •   "));
         return;
       }
       throw new Error("Empty feed");
     } catch {
-      newsTrackEl.textContent = "BBC Feed ခဏမရပါ · Lwin Mobile ဖုန်းပြုပြင်ရေးနှင့် ဆက်စပ်ပစ္စည်း ဝန်ဆောင်မှု";
+      setTickerText("BBC Feed ခဏမရပါ · Lwin Mobile ဖုန်းပြုပြင်ရေးနှင့် ဆက်စပ်ပစ္စည်း ဝန်ဆောင်မှု");
     }
   }
 
