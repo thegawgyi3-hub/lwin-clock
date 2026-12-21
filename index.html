@@ -18,14 +18,14 @@
     background:radial-gradient(circle at center, rgba(4,8,18,.18) 0%, rgba(4,8,18,.78) 100%);
   }
   .wrap{
-    position:relative;z-index:2;height:calc(100% - 54px);
+    position:relative;z-index:2;height:calc(100% - 54px);overflow:hidden;
     display:flex;flex-direction:column;align-items:center;justify-content:center;
-    gap:14px;padding:24px;box-sizing:border-box;text-align:center;
+    gap:clamp(6px,1.5vh,14px);padding:14px 20px;box-sizing:border-box;text-align:center;
     transition:transform .9s ease;
   }
-  .top-row{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:center;}
+  .top-row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:center;}
   .pill{
-    font-size:clamp(13px,2.2vw,19px);padding:6px 14px;border-radius:999px;
+    font-size:clamp(12px,1.9vw,18px);padding:5px 13px;border-radius:999px;
     background:rgba(12,28,50,.82);border:1px solid rgba(94,200,255,.38);
     color:#88d6ff;backdrop-filter:blur(6px);
   }
@@ -33,15 +33,22 @@
     color:#ffe39f;border-color:rgba(255,209,102,.42);
     background:rgba(38,29,10,.78);
   }
-  .clock-wrap{display:flex;align-items:baseline;justify-content:center;gap:12px;}
+  .fs-btn{
+    cursor:pointer;color:#d8f3ff;background:rgba(16,66,94,.85);
+    border-color:rgba(125,211,252,.55);font-weight:700;
+  }
+  .clock-wrap{display:flex;align-items:baseline;justify-content:center;gap:10px;}
   .clock{
-    font-size:clamp(56px,15vw,136px);font-weight:800;line-height:1;
+    font-size:clamp(46px,12.5vw,124px);font-weight:800;line-height:1;
     letter-spacing:2px;text-shadow:0 6px 28px rgba(0,0,0,.75);
   }
-  .ampm{font-size:clamp(22px,4.5vw,44px);font-weight:700;color:#5ec8ff;text-transform:uppercase;}
-  .date{font-size:clamp(17px,3.4vw,30px);opacity:.92;}
-  .status{margin-top:6px;font-size:clamp(16px,3vw,26px);color:#ffd166;max-width:92vw;}
-  .time-src{position:fixed;bottom:62px;right:16px;z-index:3;font-size:12px;opacity:.65;}
+  .ampm{font-size:clamp(20px,3.8vw,40px);font-weight:700;color:#5ec8ff;text-transform:uppercase;}
+  .date{font-size:clamp(15px,2.8vw,26px);opacity:.92;line-height:1.25;}
+  .status{
+    margin-top:2px;font-size:clamp(14px,2.5vw,23px);color:#ffd166;
+    max-width:92vw;line-height:1.25;
+  }
+  .time-src{position:fixed;bottom:60px;right:14px;z-index:3;font-size:11px;opacity:.65;}
 
   .ticker{
     position:fixed;left:0;right:0;bottom:0;height:54px;z-index:3;
@@ -56,7 +63,7 @@
   .ticker-track{
     display:flex;white-space:nowrap;
     animation:scrollNews 38s linear infinite;
-    padding-left:24px;font-size:16px;color:#e2f1ff;
+    padding-left:24px;font-size:15px;color:#e2f1ff;
   }
   @keyframes scrollNews{
     0%{transform:translateX(0);}
@@ -72,6 +79,7 @@
     <div class="top-row">
       <div class="pill" id="period">SHOP OPEN</div>
       <div class="pill weather-pill" id="weather">မိုးလေဝသ ရှာနေသည်...</div>
+      <button class="pill fs-btn" id="fsBtn" type="button">FULLSCREEN</button>
     </div>
     <div class="clock-wrap">
       <div class="clock" id="clock">--:--:--</div>
@@ -103,8 +111,8 @@
   const newsTrackEl = document.getElementById("newsTrack");
   const timeSrcEl = document.getElementById("timeSrc");
   const boxEl = document.getElementById("box");
+  const fsBtn = document.getElementById("fsBtn");
 
-  // Offset (ms) between internet server time and device clock
   let netOffsetMs = 0;
   let hasNetTime = false;
 
@@ -122,9 +130,7 @@
 
         let serverMs = null;
         if (data.datetime) {
-          // timeapi.io may omit Z; treat as Asia/Yangon if no offset
-          const raw = data.datetime;
-          serverMs = Date.parse(raw);
+          serverMs = Date.parse(data.datetime);
         } else if (typeof data.unixtime === "number") {
           serverMs = data.unixtime * 1000;
         }
@@ -217,6 +223,27 @@
     }
   }
 
+  // Fullscreen toggle
+  async function syncFsLabel(){
+    if (!fsBtn) return;
+    fsBtn.textContent = document.fullscreenElement ? "EXIT FS" : "FULLSCREEN";
+  }
+
+  fsBtn?.addEventListener("click", async () => {
+    try {
+      if (!document.fullscreenElement) {
+        await document.documentElement.requestFullscreen();
+      } else {
+        await document.exitFullscreen();
+      }
+    } catch {
+      // ignore if blocked by browser
+    } finally {
+      syncFsLabel();
+    }
+  });
+  document.addEventListener("fullscreenchange", syncFsLabel);
+
   // Tech Nodes & Pulse Rings Animation
   const canvas = document.getElementById("animCanvas");
   const ctx = canvas.getContext("2d");
@@ -280,15 +307,15 @@
 
   // Burn-in shift
   setInterval(() => {
-    const x = Math.floor(Math.random()*24 - 12);
-    const y = Math.floor(Math.random()*24 - 12);
+    const x = Math.floor(Math.random()*20 - 10);
+    const y = Math.floor(Math.random()*14 - 7);
     boxEl.style.transform = `translate(${x}px, ${y}px)`;
   }, 60000);
 
   updateClock();
   setInterval(updateClock, 1000);
   syncInternetTime();
-  setInterval(syncInternetTime, 30 * 60 * 1000); // မိနစ် ၃၀ တစ်ခါ internet time ပြန်ညှိ
+  setInterval(syncInternetTime, 30 * 60 * 1000);
   updateWeather();
   setInterval(updateWeather, 15 * 60 * 1000);
   updateNews();
