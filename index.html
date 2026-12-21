@@ -172,6 +172,15 @@
   let hasNetTime = false;
   let lastNewsSignature = "";
   let newsFetching = false;
+  let wakeLock = null;
+
+  async function requestWakeLock(){
+    try {
+      if ("wakeLock" in navigator && !document.hidden) {
+        wakeLock = await navigator.wakeLock.request("screen");
+      }
+    } catch {}
+  }
 
   async function syncInternetTime(){
     const endpoints = [
@@ -305,7 +314,7 @@
       if (!document.fullscreenElement) await document.documentElement.requestFullscreen();
       else await document.exitFullscreen();
     } catch {}
-    finally { syncFsLabel(); }
+    finally { syncFsLabel(); requestWakeLock(); }
   });
   document.addEventListener("fullscreenchange", syncFsLabel);
 
@@ -444,10 +453,14 @@
   }, 60000);
 
   document.addEventListener("visibilitychange", () => {
-    if (!document.hidden) updateNews();
+    if (!document.hidden) {
+      updateNews();
+      requestWakeLock();
+    }
   });
   window.addEventListener("online", updateNews);
 
+  requestWakeLock();
   updateClock();
   setInterval(updateClock, 1000);
   syncInternetTime();
