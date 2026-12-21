@@ -732,7 +732,7 @@
 
     ctx.save();
 
-    // Neck connector
+    // 1. Neck connector
     const neckGrad = ctx.createLinearGradient(0, headY + size * 0.42, 0, torsoY + 12);
     neckGrad.addColorStop(0, "#64748b");
     neckGrad.addColorStop(1, "#1e293b");
@@ -740,55 +740,7 @@
     roundRectPath(cx - size * 0.22, headY + size * 0.40, size * 0.44, size * 0.24, size * 0.08);
     ctx.fill();
 
-    // Arms (jointed + mood-reactive)
-    const armW = size * 0.24;
-    const armH = size * 0.74;
-
-    for (const side of [-1, 1]) {
-      const isLeft = side === -1;
-      const shoulderX = isLeft ? torsoX - armW * 0.22 : torsoX + torsoW + armW * 0.22;
-      const shoulderY = torsoY + size * 0.24 + (isLeft ? curLLift : curRLift);
-      const angle = isLeft ? curLAngle : curRAngle;
-
-      ctx.save();
-      ctx.translate(shoulderX, shoulderY);
-      ctx.rotate(angle);
-
-      const armGrad = ctx.createLinearGradient(0, -armW * 0.4, 0, armH);
-      armGrad.addColorStop(0, "#f1f5f9");
-      armGrad.addColorStop(0.55, "#cbd5e1");
-      armGrad.addColorStop(1, "#64748b");
-      ctx.fillStyle = armGrad;
-      roundRectPath(-armW / 2, -armW * 0.35, armW, armH, armW * 0.48);
-      ctx.fill();
-
-      // Elbow joint ring
-      ctx.strokeStyle = coreColor;
-      ctx.lineWidth = Math.max(2, size * 0.018);
-      ctx.beginPath();
-      ctx.moveTo(-armW * 0.42, armH * 0.48);
-      ctx.lineTo(armW * 0.42, armH * 0.48);
-      ctx.stroke();
-
-      // Shoulder cap
-      ctx.fillStyle = "#2563eb";
-      ctx.beginPath();
-      ctx.arc(0, 0, armW * 0.46, 0, Math.PI * 2);
-      ctx.fill();
-
-      // Glowing hand / glove
-      ctx.fillStyle = coreColor;
-      ctx.shadowColor = coreColor;
-      ctx.shadowBlur = 16;
-      ctx.beginPath();
-      ctx.arc(0, armH - armW * 0.35, armW * 0.44, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.shadowBlur = 0;
-
-      ctx.restore();
-    }
-
-    // Main torso shell
+    // 2. Main torso shell (drawn BEFORE front arms so arms move in front of chest)
     const bodyGrad = ctx.createLinearGradient(0, torsoY, 0, torsoY + torsoH);
     bodyGrad.addColorStop(0, "#ffffff");
     bodyGrad.addColorStop(0.68, "#dce7f9");
@@ -855,6 +807,57 @@
     ctx.fillStyle = "#1e3a8a";
     roundRectPath(cx - torsoW * 0.34, torsoY + torsoH - 4, torsoW * 0.68, size * 0.18, size * 0.07);
     ctx.fill();
+
+    // 3. Arms IN FRONT of torso (jointed + mood-reactive)
+    const armW = size * 0.24;
+    const armH = size * 0.74;
+
+    for (const side of [-1, 1]) {
+      const isLeft = side === -1;
+      const shoulderX = isLeft ? torsoX + armW * 0.12 : torsoX + torsoW - armW * 0.12;
+      const shoulderY = torsoY + size * 0.24 + (isLeft ? curLLift : curRLift);
+      const angle = isLeft ? curLAngle : curRAngle;
+
+      ctx.save();
+      ctx.translate(shoulderX, shoulderY);
+      ctx.rotate(angle);
+
+      const armGrad = ctx.createLinearGradient(0, -armW * 0.4, 0, armH);
+      armGrad.addColorStop(0, "#f8fafc");
+      armGrad.addColorStop(0.55, "#cbd5e1");
+      armGrad.addColorStop(1, "#64748b");
+      ctx.fillStyle = armGrad;
+      ctx.shadowColor = "rgba(2, 6, 23, 0.45)";
+      ctx.shadowBlur = 12;
+      roundRectPath(-armW / 2, -armW * 0.35, armW, armH, armW * 0.48);
+      ctx.fill();
+      ctx.shadowBlur = 0;
+
+      // Elbow joint ring
+      ctx.strokeStyle = coreColor;
+      ctx.lineWidth = Math.max(2, size * 0.018);
+      ctx.beginPath();
+      ctx.moveTo(-armW * 0.42, armH * 0.48);
+      ctx.lineTo(armW * 0.42, armH * 0.48);
+      ctx.stroke();
+
+      // Shoulder cap
+      ctx.fillStyle = "#2563eb";
+      ctx.beginPath();
+      ctx.arc(0, 0, armW * 0.46, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Glowing hand / glove
+      ctx.fillStyle = coreColor;
+      ctx.shadowColor = coreColor;
+      ctx.shadowBlur = 16;
+      ctx.beginPath();
+      ctx.arc(0, armH - armW * 0.35, armW * 0.44, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.shadowBlur = 0;
+
+      ctx.restore();
+    }
 
     ctx.restore();
   }
