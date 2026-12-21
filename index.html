@@ -50,7 +50,7 @@
   .clock-box{
     background:rgba(4,12,24,.55);border:1px solid rgba(94,200,255,.2);
     border-radius:14px;padding:5px 11px;backdrop-filter:blur(4px);
-    max-width:52vw;
+    max-width:46vw;
   }
   .clock-wrap{display:flex;align-items:baseline;gap:5px;}
   .clock{
@@ -61,12 +61,16 @@
   .date{font-size:clamp(10px,1.35vw,14px);opacity:.9;margin-top:2px;white-space:nowrap;}
 
   .meta-box{
-    text-align:right;background:rgba(4,12,24,.55);border:1px solid rgba(94,200,255,.2);
-    border-radius:14px;padding:5px 11px;backdrop-filter:blur(4px);
-    max-width:44vw;
+    text-align:right;background:rgba(4,12,24,.62);border:1px solid rgba(255,209,102,.35);
+    border-radius:14px;padding:6px 13px;backdrop-filter:blur(4px);
+    max-width:50vw;
   }
-  .status{font-size:clamp(10px,1.4vw,14px);color:#ffd166;font-weight:700;line-height:1.25;}
-  .sub-meta{font-size:10px;opacity:.72;margin-top:1px;}
+  .brand-title{
+    font-size:clamp(16px,3.2vw,30px);font-weight:900;letter-spacing:.8px;
+    color:#ffd166;line-height:1.1;text-shadow:0 0 16px rgba(255,209,102,.35);
+  }
+  .status-sub{font-size:clamp(10px,1.35vw,13px);color:#e2f1ff;opacity:.92;margin-top:2px;line-height:1.2;}
+  .sub-meta{font-size:10px;opacity:.7;margin-top:1px;}
 
   .ticker{
     position:fixed;left:0;right:0;bottom:0;height:48px;z-index:3;
@@ -114,7 +118,8 @@
         <div class="date" id="date">---</div>
       </div>
       <div class="meta-box">
-        <div class="status" id="status">Lwin Mobile · ဖုန်းပြုပြင်ရေးနှင့် ဆက်စပ်ပစ္စည်း</div>
+        <div class="brand-title">LWIN MOBILE</div>
+        <div class="status-sub" id="status">ဖုန်းပြုပြင်ရေးနှင့် ဆက်စပ်ပစ္စည်း</div>
         <div class="sub-meta" id="timeSrc">Net Time: Syncing...</div>
       </div>
     </div>
@@ -179,15 +184,15 @@
   function applyNightDim(h){
     if (h >= 7 && h < 20) {
       periodEl.textContent = "SHOP OPEN";
-      statusEl.textContent = "Lwin Mobile · ဖုန်းပြုပြင်ရေးနှင့် ဆက်စပ်ပစ္စည်း";
+      statusEl.textContent = "ဖုန်းပြုပြင်ရေးနှင့် ဆက်စပ်ပစ္စည်း";
       scrimEl.style.opacity = "0.52";
     } else if (h >= 20 && h < 22) {
       periodEl.textContent = "CLOSING SOON";
-      statusEl.textContent = "Lwin Mobile · ယနေ့ ဝန်ဆောင်မှု ပြီးဆုံးခါနီး";
+      statusEl.textContent = "ယနေ့ ဝန်ဆောင်မှု ပြီးဆုံးခါနီး";
       scrimEl.style.opacity = "0.78";
     } else {
       periodEl.textContent = "STANDBY";
-      statusEl.textContent = "Lwin Mobile · Night Display";
+      statusEl.textContent = "Night Display";
       scrimEl.style.opacity = "0.94";
     }
   }
