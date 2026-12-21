@@ -169,6 +169,7 @@
   const BBC_RSS = "https://feeds.bbci.co.uk/burmese/rss.xml";
   const RSS_PROXY = `https://api.rss2json.com/v1/api.json?rss_url=${encodeURIComponent(BBC_RSS)}`;
   const NEWS_POLL_MS = 5 * 60 * 1000;
+  const AUTO_MOOD_MS = 12 * 1000;
 
   const goodsItems = [
     "LCD · Touch · Battery · IC",
@@ -360,7 +361,7 @@
   });
   document.addEventListener("fullscreenchange", syncFsLabel);
 
-  // AI Ask Style Robot Face Animation + Expanded Mood Switcher
+  // AI Ask Style Robot Face Animation + Auto & Manual Mood Switcher
   const moods = [
     "happy", "normal", "wink", "curious", "sleepy",
     "love", "excited", "surprised", "focused", "cool"
@@ -377,12 +378,18 @@
     moodBtn.textContent = `MOOD: ${moods[moodIdx].toUpperCase()}`;
   }
 
-  function cycleMood(){
+  function cycleMood(shouldTalk = true){
     moodIdx = (moodIdx + 1) % moods.length;
-    setMood(moods[moodIdx], true);
+    setMood(moods[moodIdx], shouldTalk);
   }
-  moodBtn?.addEventListener("click", cycleMood);
+  moodBtn?.addEventListener("click", () => cycleMood(true));
   setMood(moods[moodIdx], false);
+
+  setInterval(() => {
+    if (document.hidden) return;
+    if (lastPeriod === "STANDBY") return;
+    cycleMood(false);
+  }, AUTO_MOOD_MS);
 
   setInterval(() => {
     blinkUntil = performance.now() + 170;
