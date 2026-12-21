@@ -50,22 +50,6 @@
   }
   .time-src{position:fixed;bottom:60px;right:14px;z-index:3;font-size:11px;opacity:.65;}
 
-  .thanks-banner{
-    position:fixed;inset:0;z-index:4;
-    display:flex;flex-direction:column;align-items:center;justify-content:center;
-    gap:10px;padding:24px;text-align:center;
-    background:rgba(4,14,28,.9);backdrop-filter:blur(8px);
-    opacity:0;pointer-events:none;transition:opacity .35s ease;
-  }
-  .thanks-banner.show{opacity:1;}
-  .thanks-title{
-    font-size:clamp(28px,6vw,64px);font-weight:800;color:#ffd166;
-    text-shadow:0 6px 28px rgba(0,0,0,.7);
-  }
-  .thanks-sub{
-    font-size:clamp(16px,3vw,30px);color:#d8f3ff;
-  }
-
   .ticker{
     position:fixed;left:0;right:0;bottom:0;height:54px;z-index:3;
     display:flex;align-items:center;overflow:hidden;
@@ -105,11 +89,6 @@
     <div class="status" id="status">Lwin Mobile · သဲကောကြီး</div>
   </div>
 
-  <div class="thanks-banner" id="thanksBanner">
-    <div class="thanks-title" id="thanksTitle">အားပေးမှုကို ကျေးဇူးတင်ပါတယ်</div>
-    <div class="thanks-sub" id="thanksSub">Lwin Mobile</div>
-  </div>
-
   <div class="time-src" id="timeSrc">Net Time: Syncing...</div>
 
   <div class="ticker">
@@ -122,7 +101,6 @@
   const LAT = 19.63, LON = 96.38, PLACE_LABEL = "လယ်ဝေး";
   const BBC_RSS = "https://feeds.bbci.co.uk/burmese/rss.xml";
   const RSS_PROXY = `https://api.rss2json.com/v1/api.json?rss_url=${encodeURIComponent(BBC_RSS)}`;
-  const THANKS_API = "https://script.google.com/macros/s/YOUR_DEPLOYMENT_ID/exec?action=thanks";
 
   const clockEl = document.getElementById("clock");
   const ampmEl = document.getElementById("ampm");
@@ -134,51 +112,9 @@
   const timeSrcEl = document.getElementById("timeSrc");
   const boxEl = document.getElementById("box");
   const fsBtn = document.getElementById("fsBtn");
-  const thanksBannerEl = document.getElementById("thanksBanner");
-  const thanksTitleEl = document.getElementById("thanksTitle");
-  const thanksSubEl = document.getElementById("thanksSub");
 
   let netOffsetMs = 0;
   let hasNetTime = false;
-  let lastSeenTs = 0;
-  let thanksTimer = null;
-
-  function showThanksBanner(data){
-    const msg = (data && data.message) ? String(data.message) : "အားပေးမှုကို ကျေးဇူးတင်ပါတယ်";
-    const parts = [];
-    if (data && data.customerName) parts.push(String(data.customerName));
-    if (data && data.voucherNo) parts.push("#" + String(data.voucherNo));
-    thanksTitleEl.textContent = msg;
-    thanksSubEl.textContent = parts.length ? parts.join(" · ") : "Lwin Mobile";
-    thanksBannerEl.classList.add("show");
-    clearTimeout(thanksTimer);
-    thanksTimer = setTimeout(() => {
-      thanksBannerEl.classList.remove("show");
-    }, 6000);
-  }
-
-  async function pollKioskThanks(){
-    if (!THANKS_API || THANKS_API.includes("YOUR_DEPLOYMENT_ID")) return;
-    try {
-      const sep = THANKS_API.includes("?") ? "&" : "?";
-      const res = await fetch(`${THANKS_API}${sep}_=${Date.now()}`, { cache: "no-store" });
-      if (!res.ok) return;
-      const data = await res.json();
-      const ts = Number(data && data.ts) || 0;
-      if (!ts) return;
-
-      if (lastSeenTs === 0) {
-        lastSeenTs = ts;
-        return;
-      }
-      if (ts > lastSeenTs) {
-        lastSeenTs = ts;
-        showThanksBanner(data);
-      }
-    } catch {
-      // ignore temporary network errors
-    }
-  }
 
   async function syncInternetTime(){
     const endpoints = [
@@ -384,8 +320,6 @@
   setInterval(updateWeather, 15 * 60 * 1000);
   updateNews();
   setInterval(updateNews, 30 * 60 * 1000);
-  pollKioskThanks();
-  setInterval(pollKioskThanks, 4000);
 </script>
 </body>
 </html>
