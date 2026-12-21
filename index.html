@@ -150,6 +150,7 @@
   const LAT = 19.63, LON = 96.38, PLACE_LABEL = "လယ်ဝေး";
   const BBC_RSS = "https://feeds.bbci.co.uk/burmese/rss.xml";
   const RSS_PROXY = `https://api.rss2json.com/v1/api.json?rss_url=${encodeURIComponent(BBC_RSS)}`;
+  const NEWS_POLL_MS = 5 * 60 * 1000;
 
   const clockEl = document.getElementById("clock");
   const ampmEl = document.getElementById("ampm");
@@ -166,6 +167,8 @@
 
   let netOffsetMs = 0;
   let hasNetTime = false;
+  let lastNewsSignature = "";
+  let newsFetching = false;
 
   async function syncInternetTime(){
     const endpoints = [
@@ -263,17 +266,30 @@
   }
 
   async function updateNews(){
+    if (newsFetching) return;
+    newsFetching = true;
     try {
-      const res = await fetch(RSS_PROXY, { cache:"no-store" });
+      const bustUrl = `${RSS_PROXY}&_=${Date.now()}`;
+      const res = await fetch(bustUrl, { cache: "no-store" });
       const data = await res.json();
-      const titles = (data.items || []).slice(0, 8).map(i => i.title).filter(Boolean);
-      if (titles.length) {
+      const titles = (data.items || [])
+        .slice(0, 10)
+        .map(i => String(i.title || "").trim())
+        .filter(Boolean);
+
+      if (!titles.length) throw new Error("Empty feed");
+
+      const signature = titles.join("||");
+      if (signature !== lastNewsSignature) {
+        lastNewsSignature = signature;
         setTickerText(titles.join("   •   "));
-        return;
       }
-      throw new Error("Empty feed");
     } catch {
-      setTickerText("BBC Feed ခဏမရပါ · Lwin Mobile ဖုန်းပြုပြင်ရေးနှင့် ဆက်စပ်ပစ္စည်း ဝန်ဆောင်မှု");
+      if (!lastNewsSignature) {
+        setTickerText("BBC Feed ခဏမရပါ · Lwin Mobile ဖုန်းပြုပြင်ရေးနှင့် ဆက်စပ်ပစ္စည်း ဝန်ဆောင်မှု");
+      }
+    } finally {
+      newsFetching = false;
     }
   }
 
@@ -424,6 +440,11 @@
     boxEl.style.transform = `translate(${x}px, ${y}px)`;
   }, 60000);
 
+  document.addEventListener("visibilitychange", () => {
+    if (!document.hidden) updateNews();
+  });
+  window.addEventListener("online", updateNews);
+
   updateClock();
   setInterval(updateClock, 1000);
   syncInternetTime();
@@ -431,7 +452,7 @@
   updateWeather();
   setInterval(updateWeather, 15 * 60 * 1000);
   updateNews();
-  setInterval(updateNews, 30 * 60 * 1000);
+  setInterval(updateNews, NEWS_POLL_MS);
 </script>
 </body>
 </html>
