@@ -29,8 +29,8 @@
   }
   .top-group{display:flex;align-items:center;gap:8px;flex-wrap:nowrap;min-width:0;}
   .pill{
-    font-size:clamp(15px,2.5vw,25px);font-weight:800;
-    padding:7px 16px;border-radius:999px;white-space:nowrap;
+    font-size:clamp(14px,2.2vw,22px);font-weight:800;
+    padding:7px 14px;border-radius:999px;white-space:nowrap;
     background:rgba(10,24,44,.84);border:1.5px solid rgba(94,200,255,.45);
     color:#88d6ff;backdrop-filter:blur(6px);
     text-shadow:0 2px 10px rgba(0,0,0,.65);
@@ -44,7 +44,23 @@
     cursor:pointer;color:#d8f3ff;background:rgba(14,58,84,.88);
     border:1.5px solid rgba(125,211,252,.58);font-weight:800;
   }
+  .btn.locked{
+    background:rgba(120,53,15,.9);border-color:#fbbf24;color:#fde68a;
+  }
   .btn:active{transform:scale(.97);}
+
+  .mood-toast{
+    position:fixed;top:72px;left:50%;transform:translateX(-50%) translateY(-8px);
+    z-index:4;pointer-events:none;opacity:0;
+    padding:6px 18px;border-radius:999px;
+    background:rgba(8,22,48,.92);border:1.5px solid rgba(125,211,252,.7);
+    color:#e0f2fe;font-size:clamp(14px,2vw,20px);font-weight:900;letter-spacing:1px;
+    box-shadow:0 8px 24px rgba(0,0,0,.55);
+    transition:opacity .25s ease, transform .25s ease;
+  }
+  .mood-toast.show{
+    opacity:1;transform:translateX(-50%) translateY(0);
+  }
 
   .bottom-bar{
     display:flex;align-items:flex-end;justify-content:space-between;gap:10px;
@@ -123,6 +139,7 @@
 <body>
   <canvas class="robot-bg" id="robotCanvas"></canvas>
   <div class="scrim" id="scrim"></div>
+  <div class="mood-toast" id="moodToast">HAPPY</div>
 
   <div class="wrap" id="box">
     <div class="top-bar">
@@ -131,7 +148,8 @@
         <div class="pill weather-pill" id="weather">လယ်ဝေး · --°C</div>
       </div>
       <div class="top-group">
-        <button class="pill btn" id="moodBtn" type="button">MOOD</button>
+        <button class="pill btn" id="moodBtn" type="button">HAPPY</button>
+        <button class="pill btn" id="lockBtn" type="button">AUTO</button>
         <button class="pill btn" id="fsBtn" type="button">FULLSCREEN</button>
       </div>
     </div>
@@ -193,6 +211,8 @@
   const boxEl = document.getElementById("box");
   const scrimEl = document.getElementById("scrim");
   const moodBtn = document.getElementById("moodBtn");
+  const lockBtn = document.getElementById("lockBtn");
+  const moodToastEl = document.getElementById("moodToast");
   const fsBtn = document.getElementById("fsBtn");
 
   let netOffsetMs = 0;
@@ -263,11 +283,7 @@
       statusEl.textContent = "Night Display";
       scrimEl.style.opacity = "0.9";
     }
-
-    if (nextPeriod !== lastPeriod) {
-      lastPeriod = nextPeriod;
-      if (nextPeriod === "STANDBY") setMood("sleepy", false);
-    }
+    lastPeriod = nextPeriod;
   }
 
   function updateClock(){
@@ -361,44 +377,72 @@
   });
   document.addEventListener("fullscreenchange", syncFsLabel);
 
+  // Robot Face Moods (actual expression switching, NOT mouth talking)
   const moods = [
     "happy", "normal", "wink", "curious", "sleepy",
     "love", "excited", "surprised", "focused", "cool"
   ];
+  const moodLabels = {
+    happy: "HAPPY ♪",
+    normal: "NORMAL",
+    wink: "WINK ✦",
+    curious: "CURIOUS ?",
+    sleepy: "SLEEPY Zzz",
+    love: "LOVE ♥",
+    excited: "EXCITED ★",
+    surprised: "SURPRISED !",
+    focused: "FOCUSED [ ]",
+    cool: "COOL ⚡"
+  };
+
   let moodIdx = 0;
-  let talkUntil = 0;
+  let moodLocked = false;
+  let moodFlashUntil = 0;
+  let toastTimer = null;
   let blinkUntil = 0;
   let lookX = 0, lookY = 0, targetLookX = 0, targetLookY = 0;
 
-  function setMood(name, shouldTalk = true){
-    const idx = moods.indexOf(name);
-    if (idx !== -1) moodIdx = idx;
-    if (shouldTalk) talkUntil = performance.now() + 1200;
-    moodBtn.textContent = `MOOD: ${moods[moodIdx].toUpperCase()}`;
+  function showMoodToast(mood){
+    moodToastEl.textContent = moodLabels[mood] || mood.toUpperCase();
+    moodToastEl.classList.add("show");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => moodToastEl.classList.remove("show"), 1500);
   }
 
-  function cycleMood(shouldTalk = true){
-    moodIdx = (moodIdx + 1) % moods.length;
-    setMood(moods[moodIdx], shouldTalk);
+  function applyMood(index, showToast = true){
+    moodIdx = ((index % moods.length) + moods.length) % moods.length;
+    const mood = moods[moodIdx];
+    moodBtn.textContent = moodLabels[mood] || mood.toUpperCase();
+    moodFlashUntil = performance.now() + 550;
+    if (showToast) showMoodToast(mood);
   }
-  moodBtn?.addEventListener("click", () => cycleMood(true));
-  setMood(moods[moodIdx], false);
 
+  function nextMood(showToast = true){
+    applyMood(moodIdx + 1, showToast);
+  }
+
+  moodBtn?.addEventListener("click", () => nextMood(true));
+  lockBtn?.addEventListener("click", () => {
+    moodLocked = !moodLocked;
+    lockBtn.textContent = moodLocked ? "LOCKED" : "AUTO";
+    lockBtn.classList.toggle("locked", moodLocked);
+    showMoodToast(moodLocked ? "MOOD LOCKED" : "AUTO MOOD ON");
+  });
+
+  applyMood(0, false);
+
+  // Auto-cycle face moods every 6 seconds
   setInterval(() => {
-    if (document.hidden) return;
-    if (lastPeriod === "STANDBY") return;
-    cycleMood(false);
+    if (document.hidden || moodLocked) return;
+    nextMood(true);
   }, AUTO_MOOD_MS);
 
+  // Subtle eye blink & gaze drift only
   setInterval(() => {
     blinkUntil = performance.now() + 170;
     targetLookX = (Math.random() - 0.5) * 12;
     targetLookY = (Math.random() - 0.5) * 7;
   }, 3200);
-
-  setInterval(() => {
-    if (Math.random() < 0.45) talkUntil = performance.now() + 1500;
-  }, 8500);
 
   const canvas = document.getElementById("robotCanvas");
   const ctx = canvas.getContext("2d");
@@ -605,10 +649,12 @@
   }
 
   function drawAiAskShell(cx, cy, size, now){
+    const flash = now < moodFlashUntil ? (moodFlashUntil - now) / 550 : 0;
+    const scale = 1 + Math.sin(flash * Math.PI) * 0.04;
     const bob = Math.sin(now * 0.0028) * (size * 0.025);
     const y0 = cy + bob;
-    const shellW = size * 1.48;
-    const shellH = size * 1.04;
+    const shellW = size * 1.48 * scale;
+    const shellH = size * 1.04 * scale;
     const shellX = cx - shellW / 2;
     const shellY = y0 - shellH / 2;
     const radius = size * 0.34;
@@ -648,8 +694,8 @@
     shellGrad.addColorStop(0.75, "#e6eefc");
     shellGrad.addColorStop(1, "#b8c9e6");
     ctx.fillStyle = shellGrad;
-    ctx.shadowColor = "rgba(37, 99, 235, 0.45)";
-    ctx.shadowBlur = 24;
+    ctx.shadowColor = flash > 0 ? "rgba(125, 211, 252, 0.9)" : "rgba(37, 99, 235, 0.45)";
+    ctx.shadowBlur = flash > 0 ? 36 : 24;
     roundRectPath(shellX, shellY, shellW, shellH, radius);
     ctx.fill();
     ctx.shadowBlur = 0;
@@ -745,7 +791,7 @@
     ctx.restore();
   }
 
-  function drawMouth(cx, cy, w, mood, now){
+  function drawMouth(cx, cy, w, mood){
     ctx.save();
     ctx.translate(cx + lookX * 0.4, cy);
     ctx.strokeStyle = mood === "love" ? "#fda4af" : (mood === "excited" ? "#fde047" : "#93c5fd");
@@ -754,13 +800,7 @@
     ctx.shadowColor = mood === "love" ? "rgba(251,113,133,.9)" : "rgba(96, 165, 250, 0.9)";
     ctx.shadowBlur = 16;
 
-    const talking = now < talkUntil;
-    if (talking) {
-      const open = 5 + Math.abs(Math.sin(now * 0.02)) * (w * 0.18);
-      ctx.beginPath();
-      ctx.ellipse(0, 0, w * 0.34, open, 0, 0, Math.PI * 2);
-      ctx.stroke();
-    } else if (mood === "happy" || mood === "wink" || mood === "love" || mood === "excited") {
+    if (mood === "happy" || mood === "wink" || mood === "love" || mood === "excited") {
       ctx.beginPath();
       ctx.arc(0, -w * 0.18, w * 0.36, Math.PI * 0.18, Math.PI * 0.82);
       ctx.stroke();
@@ -816,7 +856,7 @@
 
     drawEye(w * 0.5 - eyeGap, centerY - eyeRadius * 0.45, eyeRadius, mood, blink, false);
     drawEye(w * 0.5 + eyeGap, centerY - eyeRadius * 0.45, eyeRadius, mood, blink, true);
-    drawMouth(w * 0.5, centerY + eyeRadius * 1.15, shellSize * 0.34, mood, now);
+    drawMouth(w * 0.5, centerY + eyeRadius * 1.15, shellSize * 0.34, mood);
     drawMoodEffects(w * 0.5, centerY, shellSize, mood, now);
 
     requestAnimationFrame(drawRobot);
