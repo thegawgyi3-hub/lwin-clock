@@ -378,7 +378,6 @@
   });
   document.addEventListener("fullscreenchange", syncFsLabel);
 
-  // Robot Face Moods (actual expression switching, NOT mouth talking)
   const moods = [
     "happy", "normal", "wink", "curious", "sleepy",
     "love", "excited", "surprised", "focused", "cool"
@@ -432,13 +431,11 @@
 
   applyMood(0, false);
 
-  // Auto-cycle face moods every 60 seconds
   setInterval(() => {
     if (document.hidden || moodLocked) return;
     nextMood(true);
   }, AUTO_MOOD_MS);
 
-  // Subtle eye blink & gaze drift only
   setInterval(() => {
     blinkUntil = performance.now() + 170;
     targetLookX = (Math.random() - 0.5) * 12;
@@ -649,6 +646,109 @@
     ctx.restore();
   }
 
+  function drawRobotBody(cx, headY, size, mood, now){
+    const breath = Math.sin(now * 0.0028) * (size * 0.018);
+    const torsoW = size * 1.16;
+    const torsoH = size * 1.02;
+    const torsoX = cx - torsoW / 2;
+    const torsoY = headY + size * 0.56 + breath;
+    const r = size * 0.24;
+
+    ctx.save();
+
+    // Neck connector
+    const neckGrad = ctx.createLinearGradient(0, headY + size * 0.42, 0, torsoY + 12);
+    neckGrad.addColorStop(0, "#64748b");
+    neckGrad.addColorStop(1, "#1e293b");
+    ctx.fillStyle = neckGrad;
+    roundRectPath(cx - size * 0.22, headY + size * 0.40, size * 0.44, size * 0.24, size * 0.08);
+    ctx.fill();
+
+    // Arms (mood-reactive elevation)
+    const armLift = (mood === "excited" || mood === "happy")
+      ? -size * 0.16 + Math.sin(now * 0.008) * size * 0.05
+      : (mood === "sleepy" ? size * 0.08 : 0);
+    const armW = size * 0.24;
+    const armH = size * 0.72;
+
+    for (const side of [-1, 1]) {
+      const ax = side === -1 ? torsoX - armW * 0.78 : torsoX + torsoW - armW * 0.22;
+      const ay = torsoY + size * 0.14 + armLift;
+
+      ctx.save();
+      ctx.translate(ax + armW / 2, ay + armH * 0.35);
+      ctx.rotate(side * (mood === "excited" ? -0.35 : (mood === "sleepy" ? 0.12 : 0.08)));
+
+      const armGrad = ctx.createLinearGradient(0, -armH * 0.35, 0, armH * 0.65);
+      armGrad.addColorStop(0, "#e2e8f0");
+      armGrad.addColorStop(1, "#94a3b8");
+      ctx.fillStyle = armGrad;
+      roundRectPath(-armW / 2, -armH * 0.35, armW, armH, armW * 0.48);
+      ctx.fill();
+
+      // Shoulder accent
+      ctx.fillStyle = "#2563eb";
+      ctx.beginPath();
+      ctx.arc(0, -armH * 0.24, armW * 0.46, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Hand / glove
+      ctx.fillStyle = mood === "love" ? "#fb7185" : "#38bdf8";
+      ctx.beginPath();
+      ctx.arc(0, armH * 0.56, armW * 0.42, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+
+    // Main torso shell
+    const bodyGrad = ctx.createLinearGradient(0, torsoY, 0, torsoY + torsoH);
+    bodyGrad.addColorStop(0, "#ffffff");
+    bodyGrad.addColorStop(0.68, "#dce7f9");
+    bodyGrad.addColorStop(1, "#9db2d6");
+    ctx.fillStyle = bodyGrad;
+    ctx.shadowColor = "rgba(37, 99, 235, 0.35)";
+    ctx.shadowBlur = 22;
+    roundRectPath(torsoX, torsoY, torsoW, torsoH, r);
+    ctx.fill();
+    ctx.shadowBlur = 0;
+
+    // Chest panel / core glow
+    const panelW = torsoW * 0.66;
+    const panelH = torsoH * 0.44;
+    const panelX = cx - panelW / 2;
+    const panelY = torsoY + torsoH * 0.17;
+    const coreColor = mood === "love" ? "#fb7185" : (mood === "excited" ? "#fde047" : (mood === "cool" ? "#f59e0b" : "#38bdf8"));
+
+    ctx.fillStyle = "#0b1836";
+    roundRectPath(panelX, panelY, panelW, panelH, size * 0.12);
+    ctx.fill();
+
+    ctx.strokeStyle = coreColor;
+    ctx.lineWidth = Math.max(2.5, size * 0.02);
+    ctx.stroke();
+
+    ctx.fillStyle = coreColor;
+    ctx.shadowColor = coreColor;
+    ctx.shadowBlur = 16;
+    ctx.beginPath();
+    ctx.arc(cx, panelY + panelH * 0.44, size * 0.11, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.shadowBlur = 0;
+
+    ctx.fillStyle = "#e2e8f0";
+    ctx.font = `800 ${Math.max(10, Math.round(size * 0.105))}px system-ui,sans-serif`;
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText("LWIN MOBILE", cx, panelY + panelH * 0.82);
+
+    // Waist pedestal
+    ctx.fillStyle = "#1e3a8a";
+    roundRectPath(cx - torsoW * 0.34, torsoY + torsoH - 4, torsoW * 0.68, size * 0.18, size * 0.07);
+    ctx.fill();
+
+    ctx.restore();
+  }
+
   function drawAiAskShell(cx, cy, size, now){
     const flash = now < moodFlashUntil ? (moodFlashUntil - now) / 550 : 0;
     const scale = 1 + Math.sin(flash * Math.PI) * 0.04;
@@ -662,7 +762,7 @@
 
     ctx.save();
 
-    const antTopY = shellY - size * 0.28;
+    const antTopY = shellY - size * 0.26;
     ctx.strokeStyle = "#d9e8ff";
     ctx.lineWidth = Math.max(6, size * 0.055);
     ctx.beginPath();
@@ -848,8 +948,10 @@
 
     const mood = moods[moodIdx];
     const blink = now < blinkUntil;
-    const shellSize = Math.max(108, Math.min(w * 0.27, h * 0.36));
-    const baseCenterY = h * 0.48;
+    const shellSize = Math.max(92, Math.min(w * 0.21, h * 0.25));
+    const baseCenterY = h * 0.35;
+
+    drawRobotBody(w * 0.5, baseCenterY, shellSize, mood, now);
     const { centerY } = drawAiAskShell(w * 0.5, baseCenterY, shellSize, now);
 
     const eyeRadius = shellSize * 0.15;
