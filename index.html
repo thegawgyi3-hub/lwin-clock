@@ -15,7 +15,7 @@
   }
   .scrim{
     position:fixed;inset:0;z-index:1;pointer-events:none;
-    background:radial-gradient(circle at 50% 40%, rgba(4,8,18,.04) 0%, rgba(4,8,18,.68) 100%);
+    background:radial-gradient(circle at 50% 42%, rgba(4,8,18,.02) 0%, rgba(4,8,18,.62) 100%);
     transition:opacity .6s ease;
   }
   .wrap{
@@ -51,7 +51,7 @@
     pointer-events:none;
   }
   .clock-box{
-    background:rgba(4,12,24,.58);border:1px solid rgba(94,200,255,.22);
+    background:rgba(4,12,24,.66);border:1px solid rgba(94,200,255,.26);
     border-radius:14px;padding:6px 12px;backdrop-filter:blur(4px);
     max-width:47vw;
   }
@@ -64,7 +64,7 @@
   .date{font-size:clamp(12px,1.7vw,17px);opacity:.94;margin-top:3px;white-space:nowrap;}
 
   .meta-box{
-    text-align:right;background:rgba(4,12,24,.64);border:1px solid rgba(255,209,102,.35);
+    text-align:right;background:rgba(4,12,24,.72);border:1px solid rgba(255,209,102,.38);
     border-radius:14px;padding:6px 13px;backdrop-filter:blur(4px);
     max-width:50vw;
   }
@@ -215,15 +215,15 @@
     if (h >= 7 && h < 20) {
       periodEl.textContent = "SHOP OPEN";
       statusEl.textContent = "ဖုန်းပြုပြင်ရေးနှင့် ဆက်စပ်ပစ္စည်း";
-      scrimEl.style.opacity = "0.52";
+      scrimEl.style.opacity = "0.45";
     } else if (h >= 20 && h < 22) {
       periodEl.textContent = "CLOSING SOON";
       statusEl.textContent = "ယနေ့ ဝန်ဆောင်မှု ပြီးဆုံးခါနီး";
-      scrimEl.style.opacity = "0.78";
+      scrimEl.style.opacity = "0.72";
     } else {
       periodEl.textContent = "STANDBY";
       statusEl.textContent = "Night Display";
-      scrimEl.style.opacity = "0.94";
+      scrimEl.style.opacity = "0.9";
     }
   }
 
@@ -318,7 +318,7 @@
   });
   document.addEventListener("fullscreenchange", syncFsLabel);
 
-  // Robot Face Animation + Mood Switcher
+  // AI Ask Style Robot Face Animation + Mood Switcher
   const moods = ["happy", "normal", "wink", "curious", "sleepy"];
   let moodIdx = 0;
   let talkUntil = 0;
@@ -335,8 +335,8 @@
 
   setInterval(() => {
     blinkUntil = performance.now() + 170;
-    targetLookX = (Math.random() - 0.5) * 18;
-    targetLookY = (Math.random() - 0.5) * 10;
+    targetLookX = (Math.random() - 0.5) * 14;
+    targetLookY = (Math.random() - 0.5) * 8;
   }, 3600);
 
   setInterval(() => {
@@ -355,15 +355,101 @@
   resizeRobot();
   window.addEventListener("resize", resizeRobot);
 
+  function roundRectPath(x, y, w, h, r){
+    ctx.beginPath();
+    ctx.moveTo(x + r, y);
+    ctx.arcTo(x + w, y, x + w, y + h, r);
+    ctx.arcTo(x + w, y + h, x, y + h, r);
+    ctx.arcTo(x, y + h, x, y, r);
+    ctx.arcTo(x, y, x + w, y, r);
+    ctx.closePath();
+  }
+
+  function drawAiAskShell(cx, cy, size, now){
+    const bob = Math.sin(now * 0.0028) * (size * 0.025);
+    const y0 = cy + bob;
+    const shellW = size * 1.48;
+    const shellH = size * 1.04;
+    const shellX = cx - shellW / 2;
+    const shellY = y0 - shellH / 2;
+    const radius = size * 0.34;
+
+    ctx.save();
+
+    // Antenna
+    const antTopY = shellY - size * 0.28;
+    ctx.strokeStyle = "#d9e8ff";
+    ctx.lineWidth = Math.max(6, size * 0.055);
+    ctx.beginPath();
+    ctx.moveTo(cx, shellY + 4);
+    ctx.lineTo(cx, antTopY);
+    ctx.stroke();
+
+    const antGrad = ctx.createRadialGradient(cx - size * 0.03, antTopY - size * 0.04, 2, cx, antTopY, size * 0.14);
+    antGrad.addColorStop(0, "#e0f7ff");
+    antGrad.addColorStop(0.55, "#38bdf8");
+    antGrad.addColorStop(1, "#1d4ed8");
+    ctx.fillStyle = antGrad;
+    ctx.shadowColor = "rgba(56, 189, 248, 0.85)";
+    ctx.shadowBlur = 18;
+    ctx.beginPath();
+    ctx.arc(cx, antTopY, size * 0.11, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.shadowBlur = 0;
+
+    // Ear cups / headphones
+    const earW = size * 0.18;
+    const earH = size * 0.56;
+    ctx.fillStyle = "#2563eb";
+    roundRectPath(shellX - earW * 0.72, y0 - earH / 2, earW, earH, earW * 0.45);
+    ctx.fill();
+    roundRectPath(shellX + shellW - earW * 0.28, y0 - earH / 2, earW, earH, earW * 0.45);
+    ctx.fill();
+
+    // Outer white helmet
+    const shellGrad = ctx.createLinearGradient(0, shellY, 0, shellY + shellH);
+    shellGrad.addColorStop(0, "#ffffff");
+    shellGrad.addColorStop(0.75, "#e6eefc");
+    shellGrad.addColorStop(1, "#b8c9e6");
+    ctx.fillStyle = shellGrad;
+    ctx.shadowColor = "rgba(37, 99, 235, 0.45)";
+    ctx.shadowBlur = 24;
+    roundRectPath(shellX, shellY, shellW, shellH, radius);
+    ctx.fill();
+    ctx.shadowBlur = 0;
+
+    // Dark glossy visor
+    const padX = size * 0.13;
+    const padY = size * 0.12;
+    const visorX = shellX + padX;
+    const visorY = shellY + padY;
+    const visorW = shellW - padX * 2;
+    const visorH = shellH - padY * 2;
+    const visorGrad = ctx.createLinearGradient(0, visorY, 0, visorY + visorH);
+    visorGrad.addColorStop(0, "#0b1836");
+    visorGrad.addColorStop(1, "#050b1c");
+    ctx.fillStyle = visorGrad;
+    roundRectPath(visorX, visorY, visorW, visorH, radius * 0.72);
+    ctx.fill();
+
+    // Gloss highlight
+    ctx.fillStyle = "rgba(255,255,255,0.12)";
+    roundRectPath(visorX + visorW * 0.08, visorY + visorH * 0.08, visorW * 0.84, visorH * 0.26, radius * 0.45);
+    ctx.fill();
+
+    ctx.restore();
+    return { centerY: y0, bob };
+  }
+
   function drawEye(cx, cy, radius, mood, closed, isRight){
     ctx.save();
     ctx.translate(cx + lookX, cy + lookY);
-    ctx.strokeStyle = "#5ec8ff";
-    ctx.fillStyle = "#5ec8ff";
-    ctx.lineWidth = Math.max(6, radius * 0.23);
+    ctx.strokeStyle = "#7dd3fc";
+    ctx.fillStyle = "#7dd3fc";
+    ctx.lineWidth = Math.max(7, radius * 0.28);
     ctx.lineCap = "round";
-    ctx.shadowColor = "rgba(56, 189, 248, 0.85)";
-    ctx.shadowBlur = 22;
+    ctx.shadowColor = "rgba(56, 189, 248, 0.95)";
+    ctx.shadowBlur = 20;
 
     if (closed || mood === "sleepy") {
       ctx.beginPath();
@@ -372,15 +458,15 @@
       ctx.stroke();
     } else if (mood === "happy" || (mood === "wink" && isRight)) {
       ctx.beginPath();
-      ctx.arc(0, radius * 0.22, radius * 0.78, Math.PI * 1.12, Math.PI * 1.88);
+      ctx.arc(0, radius * 0.25, radius * 0.76, Math.PI * 1.15, Math.PI * 1.85);
       ctx.stroke();
     } else {
       ctx.beginPath();
-      ctx.ellipse(0, 0, radius * 0.68, radius * 0.86, 0, 0, Math.PI * 2);
+      ctx.ellipse(0, 0, radius * 0.65, radius * 0.82, 0, 0, Math.PI * 2);
       ctx.stroke();
 
       ctx.beginPath();
-      ctx.arc(0, mood === "curious" ? -radius * 0.16 : 0, radius * 0.3, 0, Math.PI * 2);
+      ctx.arc(0, mood === "curious" ? -radius * 0.15 : 0, radius * 0.3, 0, Math.PI * 2);
       ctx.fill();
     }
     ctx.restore();
@@ -389,10 +475,10 @@
   function drawMouth(cx, cy, w, mood, now){
     ctx.save();
     ctx.translate(cx + lookX * 0.4, cy);
-    ctx.strokeStyle = "#67e8f9";
-    ctx.lineWidth = Math.max(5, w * 0.075);
+    ctx.strokeStyle = "#93c5fd";
+    ctx.lineWidth = Math.max(6, w * 0.1);
     ctx.lineCap = "round";
-    ctx.shadowColor = "rgba(103, 232, 249, 0.7)";
+    ctx.shadowColor = "rgba(96, 165, 250, 0.9)";
     ctx.shadowBlur = 16;
 
     const talking = now < talkUntil;
@@ -403,16 +489,16 @@
       ctx.stroke();
     } else if (mood === "happy" || mood === "wink") {
       ctx.beginPath();
-      ctx.arc(0, -w * 0.12, w * 0.42, Math.PI * 0.15, Math.PI * 0.85);
+      ctx.arc(0, -w * 0.18, w * 0.36, Math.PI * 0.18, Math.PI * 0.82);
       ctx.stroke();
     } else if (mood === "curious") {
       ctx.beginPath();
-      ctx.arc(w * 0.1, 0, w * 0.14, 0, Math.PI * 2);
+      ctx.arc(w * 0.08, 0, w * 0.13, 0, Math.PI * 2);
       ctx.stroke();
     } else {
       ctx.beginPath();
-      ctx.moveTo(-w * 0.36, 0);
-      ctx.quadraticCurveTo(0, w * 0.09, w * 0.36, 0);
+      ctx.moveTo(-w * 0.32, 0);
+      ctx.quadraticCurveTo(0, w * 0.1, w * 0.32, 0);
       ctx.stroke();
     }
     ctx.restore();
@@ -422,8 +508,9 @@
     const w = window.innerWidth, h = window.innerHeight;
     ctx.clearRect(0, 0, w, h);
 
-    const bg = ctx.createRadialGradient(w * 0.5, h * 0.4, 20, w * 0.5, h * 0.45, Math.max(w, h) * 0.65);
-    bg.addColorStop(0, "#091b33");
+    const bg = ctx.createRadialGradient(w * 0.5, h * 0.44, 24, w * 0.5, h * 0.46, Math.max(w, h) * 0.65);
+    bg.addColorStop(0, "#1d4ed8");
+    bg.addColorStop(0.52, "#0b2252");
     bg.addColorStop(1, "#040812");
     ctx.fillStyle = bg;
     ctx.fillRect(0, 0, w, h);
@@ -433,13 +520,16 @@
 
     const mood = moods[moodIdx];
     const blink = now < blinkUntil;
-    const eyeRadius = Math.max(20, Math.min(w * 0.085, h * 0.12));
-    const eyeGap = Math.max(82, w * 0.165);
-    const centerY = h * 0.37;
+    const shellSize = Math.max(120, Math.min(w * 0.34, h * 0.46));
+    const baseCenterY = h * 0.46;
+    const { centerY } = drawAiAskShell(w * 0.5, baseCenterY, shellSize, now);
 
-    drawEye(w * 0.5 - eyeGap, centerY - eyeRadius * 0.12, eyeRadius, mood, blink, false);
-    drawEye(w * 0.5 + eyeGap, centerY - eyeRadius * 0.12, eyeRadius, mood, blink, true);
-    drawMouth(w * 0.5, centerY + eyeRadius * 0.96, Math.min(w * 0.2, 130), mood, now);
+    const eyeRadius = shellSize * 0.15;
+    const eyeGap = shellSize * 0.31;
+
+    drawEye(w * 0.5 - eyeGap, centerY - eyeRadius * 0.45, eyeRadius, mood, blink, false);
+    drawEye(w * 0.5 + eyeGap, centerY - eyeRadius * 0.45, eyeRadius, mood, blink, true);
+    drawMouth(w * 0.5, centerY + eyeRadius * 1.15, shellSize * 0.34, mood, now);
 
     requestAnimationFrame(drawRobot);
   }
