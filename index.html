@@ -29,11 +29,21 @@
   }
   .top-group{display:flex;align-items:center;gap:8px;flex-wrap:nowrap;min-width:0;}
   .pill{
+    display:inline-flex;align-items:center;gap:7px;
     font-size:clamp(14px,2.2vw,22px);font-weight:800;
     padding:7px 14px;border-radius:999px;white-space:nowrap;
     background:rgba(10,24,44,.84);border:1.5px solid rgba(94,200,255,.45);
     color:#88d6ff;backdrop-filter:blur(6px);
     text-shadow:0 2px 10px rgba(0,0,0,.65);
+  }
+  .live-dot{
+    width:9px;height:9px;border-radius:50%;
+    background:#38bdf8;box-shadow:0 0 10px #38bdf8;
+    animation:pulseDot 1.8s ease-in-out infinite;
+  }
+  @keyframes pulseDot{
+    0%,100%{transform:scale(1);opacity:1;}
+    50%{transform:scale(1.35);opacity:.45;}
   }
   .weather-pill{
     color:#ffe39f;border-color:rgba(255,209,102,.5);
@@ -144,7 +154,7 @@
   <div class="wrap" id="box">
     <div class="top-bar">
       <div class="top-group">
-        <div class="pill" id="period">SHOP OPEN</div>
+        <div class="pill" id="period"><span class="live-dot" id="liveDot"></span><span id="periodText">SHOP OPEN</span></div>
         <div class="pill weather-pill" id="weather">လယ်ဝေး · --°C</div>
       </div>
       <div class="top-group">
@@ -203,7 +213,8 @@
   const clockEl = document.getElementById("clock");
   const ampmEl = document.getElementById("ampm");
   const dateEl = document.getElementById("date");
-  const periodEl = document.getElementById("period");
+  const periodTextEl = document.getElementById("periodText");
+  const liveDotEl = document.getElementById("liveDot");
   const statusEl = document.getElementById("status");
   const goodsStripEl = document.getElementById("goodsStrip");
   const weatherEl = document.getElementById("weather");
@@ -270,17 +281,23 @@
     let nextPeriod = "STANDBY";
     if (h >= 7 && h < 20) {
       nextPeriod = "SHOP OPEN";
-      periodEl.textContent = nextPeriod;
+      periodTextEl.textContent = nextPeriod;
+      liveDotEl.style.background = "#34d399";
+      liveDotEl.style.boxShadow = "0 0 10px #34d399";
       statusEl.textContent = "ဖုန်းအပိုပစ္စည်းအမျိုးမျိုး · လျှပ်စစ်ပစ္စည်း";
       scrimEl.style.opacity = "0.45";
     } else if (h >= 20 && h < 22) {
       nextPeriod = "CLOSING SOON";
-      periodEl.textContent = nextPeriod;
+      periodTextEl.textContent = nextPeriod;
+      liveDotEl.style.background = "#fbbf24";
+      liveDotEl.style.boxShadow = "0 0 10px #fbbf24";
       statusEl.textContent = "ယနေ့ ဝန်ဆောင်မှု ပြီးဆုံးခါနီး";
       scrimEl.style.opacity = "0.72";
     } else {
       nextPeriod = "STANDBY";
-      periodEl.textContent = nextPeriod;
+      periodTextEl.textContent = nextPeriod;
+      liveDotEl.style.background = "#38bdf8";
+      liveDotEl.style.boxShadow = "0 0 10px #38bdf8";
       statusEl.textContent = "Night Display";
       scrimEl.style.opacity = "0.9";
     }
@@ -395,18 +412,17 @@
     cool: "COOL ⚡"
   };
 
-  // Mood-matched arm pose targets (left/right angle in rad, lift ratio, swing speed, swing amp)
   const armPoseTable = {
-    happy:     { lAngle: -0.62, rAngle:  0.62, lLift: -0.18, rLift: -0.18, speed: 0.0075, amp: 0.14 },
-    normal:    { lAngle:  0.08, rAngle: -0.08, lLift:  0.00, rLift:  0.00, speed: 0.0028, amp: 0.05 },
-    wink:      { lAngle:  0.10, rAngle: -0.88, lLift:  0.02, rLift: -0.26, speed: 0.0095, amp: 0.16 },
-    curious:   { lAngle:  0.12, rAngle: -0.58, lLift:  0.04, rLift: -0.14, speed: 0.0055, amp: 0.09 },
-    sleepy:    { lAngle:  0.22, rAngle: -0.22, lLift:  0.16, rLift:  0.16, speed: 0.0018, amp: 0.03 },
-    love:      { lAngle: -0.78, rAngle:  0.78, lLift: -0.16, rLift: -0.16, speed: 0.0055, amp: 0.08 },
-    excited:   { lAngle: -1.05, rAngle:  1.05, lLift: -0.32, rLift: -0.32, speed: 0.0140, amp: 0.24 },
-    surprised: { lAngle: -0.95, rAngle:  0.95, lLift: -0.24, rLift: -0.24, speed: 0.0110, amp: 0.12 },
-    focused:   { lAngle: -0.25, rAngle:  0.25, lLift: -0.08, rLift: -0.08, speed: 0.0035, amp: 0.04 },
-    cool:      { lAngle:  0.28, rAngle: -0.52, lLift:  0.06, rLift: -0.10, speed: 0.0045, amp: 0.07 }
+    happy:     { lAngle: -1.35, rAngle:  1.35, lLift: -0.25, rLift: -0.25, speed: 0.011, amp: 0.55 },
+    normal:    { lAngle: -0.15, rAngle:  0.15, lLift:  0.00, rLift:  0.00, speed: 0.004, amp: 0.16 },
+    wink:      { lAngle: -0.10, rAngle: -2.25, lLift:  0.02, rLift: -0.35, speed: 0.014, amp: 0.65 },
+    curious:   { lAngle: -0.12, rAngle: -1.75, lLift:  0.04, rLift: -0.22, speed: 0.008, amp: 0.35 },
+    sleepy:    { lAngle:  0.35, rAngle: -0.35, lLift:  0.18, rLift:  0.18, speed: 0.002, amp: 0.06 },
+    love:      { lAngle: -1.95, rAngle:  1.95, lLift: -0.22, rLift: -0.22, speed: 0.008, amp: 0.30 },
+    excited:   { lAngle: -2.35, rAngle:  2.35, lLift: -0.38, rLift: -0.38, speed: 0.018, amp: 0.78 },
+    surprised: { lAngle: -2.10, rAngle:  2.10, lLift: -0.30, rLift: -0.30, speed: 0.015, amp: 0.45 },
+    focused:   { lAngle: -0.85, rAngle:  0.85, lLift: -0.10, rLift: -0.10, speed: 0.005, amp: 0.14 },
+    cool:      { lAngle:  0.42, rAngle: -1.65, lLift:  0.06, rLift: -0.18, speed: 0.006, amp: 0.25 }
   };
 
   let moodIdx = 0;
@@ -416,8 +432,16 @@
   let blinkUntil = 0;
   let lookX = 0, lookY = 0, targetLookX = 0, targetLookY = 0;
 
-  let curLAngle = 0.08, curRAngle = -0.08;
+  let curLAngle = -0.15, curRAngle = 0.15;
   let curLLift = 0, curRLift = 0;
+
+  const particles = Array.from({ length: 24 }, (_, i) => ({
+    x: (i * 0.17) % 1,
+    y: (i * 0.31) % 1,
+    r: 1.2 + (i % 3) * 0.9,
+    s: 0.00004 + (i % 4) * 0.00002,
+    ph: i * 0.8
+  }));
 
   function showMoodToast(mood){
     moodToastEl.textContent = moodLabels[mood] || mood.toUpperCase();
@@ -479,6 +503,32 @@
     ctx.arcTo(x, y + h, x, y, r);
     ctx.arcTo(x, y, x + w, y, r);
     ctx.closePath();
+  }
+
+  function drawAmbientGrid(w, h, now, coreColor){
+    ctx.save();
+    ctx.strokeStyle = "rgba(125, 211, 252, 0.055)";
+    ctx.lineWidth = 1;
+    const step = 48;
+    const shift = (now * 0.012) % step;
+    for (let x = shift; x < w; x += step) {
+      ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, h); ctx.stroke();
+    }
+    for (let y = shift; y < h; y += step) {
+      ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke();
+    }
+
+    for (const p of particles) {
+      const py = ((p.y - now * p.s) % 1 + 1) % 1;
+      const px = p.x * w + Math.sin(now * 0.001 + p.ph) * 14;
+      const alpha = 0.16 + 0.18 * Math.sin(now * 0.003 + p.ph);
+      ctx.globalAlpha = alpha;
+      ctx.fillStyle = coreColor;
+      ctx.beginPath();
+      ctx.arc(px, py * h, p.r, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.restore();
   }
 
   function drawHeart(cx, cy, size, color){
@@ -663,7 +713,7 @@
     ctx.restore();
   }
 
-  function drawRobotBody(cx, headY, size, mood, now){
+  function drawRobotBody(cx, headY, size, mood, now, coreColor){
     const breath = Math.sin(now * 0.0028) * (size * 0.018);
     const torsoW = size * 1.16;
     const torsoH = size * 1.02;
@@ -675,10 +725,10 @@
     const swingL = Math.sin(now * pose.speed) * pose.amp;
     const swingR = Math.sin(now * pose.speed + (mood === "excited" ? Math.PI : 0.7)) * pose.amp;
 
-    curLAngle += (pose.lAngle + swingL - curLAngle) * 0.10;
-    curRAngle += (pose.rAngle + swingR - curRAngle) * 0.10;
-    curLLift  += (pose.lLift * size + Math.sin(now * pose.speed) * size * 0.04 - curLLift) * 0.10;
-    curRLift  += (pose.rLift * size + Math.cos(now * pose.speed) * size * 0.04 - curRLift) * 0.10;
+    curLAngle += (pose.lAngle + swingL - curLAngle) * 0.22;
+    curRAngle += (pose.rAngle + swingR - curRAngle) * 0.22;
+    curLLift  += (pose.lLift * size + Math.sin(now * pose.speed) * size * 0.08 - curLLift) * 0.22;
+    curRLift  += (pose.rLift * size + Math.cos(now * pose.speed) * size * 0.08 - curRLift) * 0.22;
 
     ctx.save();
 
@@ -690,10 +740,9 @@
     roundRectPath(cx - size * 0.22, headY + size * 0.40, size * 0.44, size * 0.24, size * 0.08);
     ctx.fill();
 
-    // Arms (animated with mood)
+    // Arms (jointed + mood-reactive)
     const armW = size * 0.24;
     const armH = size * 0.74;
-    const coreColor = mood === "love" ? "#fb7185" : (mood === "excited" ? "#fde047" : (mood === "cool" ? "#f59e0b" : "#38bdf8"));
 
     for (const side of [-1, 1]) {
       const isLeft = side === -1;
@@ -706,11 +755,20 @@
       ctx.rotate(angle);
 
       const armGrad = ctx.createLinearGradient(0, -armW * 0.4, 0, armH);
-      armGrad.addColorStop(0, "#e2e8f0");
-      armGrad.addColorStop(1, "#94a3b8");
+      armGrad.addColorStop(0, "#f1f5f9");
+      armGrad.addColorStop(0.55, "#cbd5e1");
+      armGrad.addColorStop(1, "#64748b");
       ctx.fillStyle = armGrad;
       roundRectPath(-armW / 2, -armW * 0.35, armW, armH, armW * 0.48);
       ctx.fill();
+
+      // Elbow joint ring
+      ctx.strokeStyle = coreColor;
+      ctx.lineWidth = Math.max(2, size * 0.018);
+      ctx.beginPath();
+      ctx.moveTo(-armW * 0.42, armH * 0.48);
+      ctx.lineTo(armW * 0.42, armH * 0.48);
+      ctx.stroke();
 
       // Shoulder cap
       ctx.fillStyle = "#2563eb";
@@ -721,9 +779,9 @@
       // Glowing hand / glove
       ctx.fillStyle = coreColor;
       ctx.shadowColor = coreColor;
-      ctx.shadowBlur = 14;
+      ctx.shadowBlur = 16;
       ctx.beginPath();
-      ctx.arc(0, armH - armW * 0.35, armW * 0.43, 0, Math.PI * 2);
+      ctx.arc(0, armH - armW * 0.35, armW * 0.44, 0, Math.PI * 2);
       ctx.fill();
       ctx.shadowBlur = 0;
 
@@ -742,11 +800,11 @@
     ctx.fill();
     ctx.shadowBlur = 0;
 
-    // Chest panel / core glow
-    const panelW = torsoW * 0.66;
-    const panelH = torsoH * 0.44;
+    // Chest panel + pulse ring + bars
+    const panelW = torsoW * 0.68;
+    const panelH = torsoH * 0.48;
     const panelX = cx - panelW / 2;
-    const panelY = torsoY + torsoH * 0.17;
+    const panelY = torsoY + torsoH * 0.15;
 
     ctx.fillStyle = "#0b1836";
     roundRectPath(panelX, panelY, panelW, panelH, size * 0.12);
@@ -756,19 +814,42 @@
     ctx.lineWidth = Math.max(2.5, size * 0.02);
     ctx.stroke();
 
+    const coreY = panelY + panelH * 0.38;
+    const pulseR = size * (0.13 + 0.03 * Math.sin(now * 0.008));
+    ctx.strokeStyle = coreColor;
+    ctx.globalAlpha = 0.45;
+    ctx.beginPath();
+    ctx.arc(cx, coreY, pulseR, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.globalAlpha = 1;
+
     ctx.fillStyle = coreColor;
     ctx.shadowColor = coreColor;
-    ctx.shadowBlur = 16;
+    ctx.shadowBlur = 18;
     ctx.beginPath();
-    ctx.arc(cx, panelY + panelH * 0.44, size * 0.11, 0, Math.PI * 2);
+    ctx.arc(cx, coreY, size * 0.095, 0, Math.PI * 2);
     ctx.fill();
     ctx.shadowBlur = 0;
+
+    // Mini energy bars
+    const barCount = 5;
+    const barW = Math.max(3, size * 0.035);
+    const barGap = barW * 1.65;
+    const barsStartX = cx - ((barCount - 1) * barGap) / 2;
+    const barsY = panelY + panelH * 0.65;
+    for (let i = 0; i < barCount; i++) {
+      const wave = 0.35 + 0.65 * Math.abs(Math.sin(now * 0.007 + i * 0.9));
+      const bh = size * 0.11 * wave;
+      ctx.fillStyle = coreColor;
+      roundRectPath(barsStartX + i * barGap - barW / 2, barsY - bh / 2, barW, bh, 2);
+      ctx.fill();
+    }
 
     ctx.fillStyle = "#e2e8f0";
     ctx.font = `800 ${Math.max(10, Math.round(size * 0.105))}px system-ui,sans-serif`;
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
-    ctx.fillText("LWIN MOBILE", cx, panelY + panelH * 0.82);
+    ctx.fillText("LWIN MOBILE", cx, panelY + panelH * 0.88);
 
     // Waist pedestal
     ctx.fillStyle = "#1e3a8a";
@@ -778,7 +859,7 @@
     ctx.restore();
   }
 
-  function drawAiAskShell(cx, cy, size, now){
+  function drawAiAskShell(cx, cy, size, now, coreColor){
     const flash = now < moodFlashUntil ? (moodFlashUntil - now) / 550 : 0;
     const scale = 1 + Math.sin(flash * Math.PI) * 0.04;
     const bob = Math.sin(now * 0.0028) * (size * 0.025);
@@ -800,12 +881,12 @@
     ctx.stroke();
 
     const antGrad = ctx.createRadialGradient(cx - size * 0.03, antTopY - size * 0.04, 2, cx, antTopY, size * 0.14);
-    antGrad.addColorStop(0, "#e0f7ff");
-    antGrad.addColorStop(0.55, "#38bdf8");
+    antGrad.addColorStop(0, "#ffffff");
+    antGrad.addColorStop(0.55, coreColor);
     antGrad.addColorStop(1, "#1d4ed8");
     ctx.fillStyle = antGrad;
-    ctx.shadowColor = "rgba(56, 189, 248, 0.85)";
-    ctx.shadowBlur = 18;
+    ctx.shadowColor = coreColor;
+    ctx.shadowBlur = 20;
     ctx.beginPath();
     ctx.arc(cx, antTopY, size * 0.11, 0, Math.PI * 2);
     ctx.fill();
@@ -965,6 +1046,9 @@
     const w = window.innerWidth, h = window.innerHeight;
     ctx.clearRect(0, 0, w, h);
 
+    const mood = moods[moodIdx];
+    const coreColor = mood === "love" ? "#fb7185" : (mood === "excited" ? "#fde047" : (mood === "cool" ? "#f59e0b" : "#38bdf8"));
+
     const bg = ctx.createRadialGradient(w * 0.5, h * 0.46, 24, w * 0.5, h * 0.48, Math.max(w, h) * 0.65);
     bg.addColorStop(0, "#1d4ed8");
     bg.addColorStop(0.52, "#0b2252");
@@ -972,16 +1056,17 @@
     ctx.fillStyle = bg;
     ctx.fillRect(0, 0, w, h);
 
+    drawAmbientGrid(w, h, now, coreColor);
+
     lookX += (targetLookX - lookX) * 0.08;
     lookY += (targetLookY - lookY) * 0.08;
 
-    const mood = moods[moodIdx];
     const blink = now < blinkUntil;
     const shellSize = Math.max(92, Math.min(w * 0.21, h * 0.25));
     const baseCenterY = h * 0.35;
 
-    drawRobotBody(w * 0.5, baseCenterY, shellSize, mood, now);
-    const { centerY } = drawAiAskShell(w * 0.5, baseCenterY, shellSize, now);
+    drawRobotBody(w * 0.5, baseCenterY, shellSize, mood, now, coreColor);
+    const { centerY } = drawAiAskShell(w * 0.5, baseCenterY, shellSize, now, coreColor);
 
     const eyeRadius = shellSize * 0.15;
     const eyeGap = shellSize * 0.31;
