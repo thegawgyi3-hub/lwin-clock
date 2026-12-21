@@ -13,12 +13,12 @@
   video{
     position:absolute;inset:0;width:100%;height:100%;
     object-fit:cover;opacity:0;transition:opacity 1s ease;
-    filter:brightness(.55) saturate(1.15);
+    filter:brightness(.52) saturate(1.18);
   }
   video.active{opacity:1;}
   .scrim{
     position:fixed;inset:0;z-index:1;
-    background:radial-gradient(circle at center, rgba(5,8,14,.35) 0%, rgba(5,8,14,.82) 100%);
+    background:radial-gradient(circle at center, rgba(5,8,14,.32) 0%, rgba(5,8,14,.84) 100%);
   }
   .wrap{
     position:relative;z-index:2;height:100%;
@@ -73,14 +73,15 @@
   </div>
 
 <script>
-  // ၁) ဖုန်းဆိုင်/နည်းပညာ video playlist (ကိုယ့် MP4 direct URL တွေနဲ့ အစားထိုးနိုင်ပါတယ်)
+  // ဖုန်းဆိုင်/နည်းပညာ/ပြုပြင်ရေး video playlist (အလိုအလျောက် crossfade ဖြင့် ပြောင်းမည်)
   const VIDEO_PLAYLIST = [
-    "https://assets.mixkit.co/videos/preview/mixkit-man-working-on-a-circuit-board-42874-large.mp4",
-    "https://assets.mixkit.co/videos/preview/mixkit-close-up-of-soldering-a-circuit-board-42877-large.mp4",
-    "https://assets.mixkit.co/videos/preview/mixkit-hands-typing-on-a-smartphone-screen-42860-large.mp4"
+    "https://assets.mixkit.co/videos/42874/42874-720.mp4",
+    "https://assets.mixkit.co/videos/42877/42877-720.mp4",
+    "https://assets.mixkit.co/videos/42860/42860-720.mp4",
+    "https://assets.mixkit.co/videos/42866/42866-720.mp4"
   ];
 
-  // ၂) မိုးလေဝသ တည်နေရာ (လယ်ဝေး / နေပြည်တော် ဝန်းကျင်)
+  // မိုးလေဝသ တည်နေရာ (လယ်ဝေး / နေပြည်တော် ဝန်းကျင်)
   const LAT = 19.63;
   const LON = 96.38;
   const PLACE_LABEL = "လယ်ဝေး";
@@ -148,7 +149,7 @@
     }
   }
 
-  // Video playlist crossfade (တစ်ခုပြီးတစ်ခု ဆက်တိုက်ပြရန်)
+  // Video playlist crossfade + link error ဖြစ်ရင် နောက်တစ်ခုသို့ ကျော်သွားခြင်း
   const vids = [document.getElementById("vidA"), document.getElementById("vidB")];
   let activeIdx = 0;
   let playIdx = 0;
@@ -159,32 +160,37 @@
     el.load();
   }
 
+  function swapNext(fromError = false){
+    if (!VIDEO_PLAYLIST.length) return;
+    playIdx = (playIdx + 1) % VIDEO_PLAYLIST.length;
+    const nextIdx = activeIdx === 0 ? 1 : 0;
+    const currentEl = vids[activeIdx];
+    const nextEl = vids[nextIdx];
+
+    loadInto(nextEl, playIdx);
+    const onReady = () => {
+      nextEl.removeEventListener("canplay", onReady);
+      nextEl.play().catch(() => {});
+      nextEl.classList.add("active");
+      currentEl.classList.remove("active");
+      activeIdx = nextIdx;
+    };
+    nextEl.addEventListener("canplay", onReady);
+    nextEl.onerror = () => {
+      if (!fromError) setTimeout(() => swapNext(true), 1200);
+    };
+    nextEl.onended = () => swapNext(false);
+  }
+
   function startPlaylist(){
     if (!VIDEO_PLAYLIST.length) return;
     loadInto(vids[0], 0);
     vids[0].play().catch(() => {});
-
-    const swapNext = () => {
-      playIdx = (playIdx + 1) % VIDEO_PLAYLIST.length;
-      const nextIdx = activeIdx === 0 ? 1 : 0;
-      const currentEl = vids[activeIdx];
-      const nextEl = vids[nextIdx];
-
-      loadInto(nextEl, playIdx);
-      nextEl.oncanplay = () => {
-        nextEl.oncanplay = null;
-        nextEl.play().catch(() => {});
-        nextEl.classList.add("active");
-        currentEl.classList.remove("active");
-        activeIdx = nextIdx;
-        nextEl.onended = swapNext;
-      };
-    };
-
-    vids[0].onended = swapNext;
+    vids[0].onended = () => swapNext(false);
+    vids[0].onerror = () => setTimeout(() => swapNext(true), 1500);
   }
 
-  // OLED/LCD burn-in ကာကွယ်ရန် ၁ မိနစ်တစ်ခါ pixel အနည်းငယ် ရွှေ့ခြင်း
+  // Burn-in ကာကွယ်ရန် ၁ မိနစ်တစ်ခါ pixel အနည်းငယ် ရွှေ့ခြင်း
   setInterval(() => {
     const x = Math.floor(Math.random() * 24 - 12);
     const y = Math.floor(Math.random() * 24 - 12);
@@ -194,7 +200,7 @@
   updateClock();
   setInterval(updateClock, 1000);
   updateWeather();
-  setInterval(updateWeather, 900000); // ၁၅ မိနစ်တစ်ခါ refresh
+  setInterval(updateWeather, 900000);
   startPlaylist();
 </script>
 </body>
