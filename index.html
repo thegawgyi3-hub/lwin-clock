@@ -3,61 +3,59 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width,initial-scale=1" />
-<title>Lwin Mobile Smart Display</title>
+<title>Lwin Mobile Robot Kiosk</title>
 <style>
   html,body{
     margin:0;height:100%;background:#040812;color:#eef6ff;
     overflow:hidden;font-family:system-ui,-apple-system,sans-serif;
   }
-  canvas.anim-bg{
+  canvas.robot-bg{
     position:fixed;inset:0;width:100%;height:100%;
     z-index:0;display:block;
   }
-  .scrim{
-    position:fixed;inset:0;z-index:1;pointer-events:none;
-    background:radial-gradient(circle at center, rgba(4,8,18,.18) 0%, rgba(4,8,18,.78) 100%);
-  }
   .night-dim{
-    position:fixed;inset:0;z-index:4;pointer-events:none;
+    position:fixed;inset:0;z-index:5;pointer-events:none;
     background:#000;opacity:0;transition:opacity 1.5s ease;
   }
-  .wrap{
-    position:relative;z-index:2;height:calc(100% - 54px);overflow:hidden;
-    display:flex;flex-direction:column;align-items:center;justify-content:center;
-    gap:clamp(6px,1.5vh,14px);padding:14px 20px;box-sizing:border-box;text-align:center;
-    transition:transform .9s ease;
+  .hud-top{
+    position:fixed;top:12px;left:14px;right:14px;z-index:3;
+    display:flex;align-items:center;justify-content:space-between;gap:10px;
+    pointer-events:none;
   }
-  .top-row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:center;}
+  .hud-group{display:flex;flex-wrap:wrap;gap:8px;align-items:center;pointer-events:auto;}
   .pill{
-    font-size:clamp(12px,1.9vw,18px);padding:5px 13px;border-radius:999px;
-    background:rgba(12,28,50,.82);border:1px solid rgba(94,200,255,.38);
+    font-size:clamp(12px,1.7vw,16px);padding:5px 12px;border-radius:999px;
+    background:rgba(10,24,44,.82);border:1px solid rgba(94,200,255,.35);
     color:#88d6ff;backdrop-filter:blur(6px);
   }
   .weather-pill{
     color:#ffe39f;border-color:rgba(255,209,102,.42);
     background:rgba(38,29,10,.78);
   }
-  .fs-btn{
-    cursor:pointer;color:#d8f3ff;background:rgba(16,66,94,.85);
+  .btn{
+    cursor:pointer;color:#d8f3ff;background:rgba(16,66,94,.88);
     border-color:rgba(125,211,252,.55);font-weight:700;
   }
-  .clock-wrap{display:flex;align-items:baseline;justify-content:center;gap:10px;}
-  .clock{
-    font-size:clamp(46px,12.5vw,124px);font-weight:800;line-height:1;
-    letter-spacing:2px;text-shadow:0 6px 28px rgba(0,0,0,.75);
+  .hud-bottom{
+    position:fixed;left:16px;right:16px;bottom:62px;z-index:3;
+    display:flex;align-items:flex-end;justify-content:space-between;gap:12px;
+    pointer-events:none;
   }
-  .ampm{font-size:clamp(20px,3.8vw,40px);font-weight:700;color:#5ec8ff;text-transform:uppercase;}
-  .date{font-size:clamp(15px,2.8vw,26px);opacity:.92;line-height:1.25;}
-  .status{
-    margin-top:2px;font-size:clamp(14px,2.5vw,23px);color:#ffd166;
-    max-width:92vw;line-height:1.25;
+  .clock-box{
+    display:flex;align-items:baseline;gap:8px;
+    text-shadow:0 4px 20px rgba(0,0,0,.85);
   }
-  .time-src{position:fixed;bottom:60px;right:14px;z-index:3;font-size:11px;opacity:.65;}
+  .clock{font-size:clamp(30px,5.6vw,64px);font-weight:800;line-height:1;}
+  .ampm{font-size:clamp(14px,2.2vw,24px);font-weight:700;color:#5ec8ff;}
+  .meta-box{text-align:right;font-size:clamp(12px,1.8vw,17px);line-height:1.35;}
+  .date{opacity:.9;}
+  .greeting{color:#ffd166;font-weight:700;}
+  .time-src{font-size:11px;opacity:.65;}
 
   .ticker{
-    position:fixed;left:0;right:0;bottom:0;height:54px;z-index:3;
+    position:fixed;left:0;right:0;bottom:0;height:52px;z-index:4;
     display:flex;align-items:center;overflow:hidden;
-    background:rgba(5,12,24,.92);border-top:1px solid rgba(94,200,255,.3);
+    background:rgba(5,12,24,.94);border-top:1px solid rgba(94,200,255,.3);
   }
   .ticker-tag{
     flex:0 0 auto;height:100%;padding:0 16px;
@@ -76,25 +74,31 @@
 </style>
 </head>
 <body>
-  <canvas class="anim-bg" id="animCanvas"></canvas>
-  <div class="scrim"></div>
+  <canvas class="robot-bg" id="robotCanvas"></canvas>
   <div class="night-dim" id="nightDim"></div>
 
-  <div class="wrap" id="box">
-    <div class="top-row">
+  <div class="hud-top">
+    <div class="hud-group">
       <div class="pill" id="period">SHOP OPEN</div>
       <div class="pill weather-pill" id="weather">မိုးလေဝသ ရှာနေသည်...</div>
-      <button class="pill fs-btn" id="fsBtn" type="button">FULLSCREEN</button>
     </div>
-    <div class="clock-wrap">
+    <div class="hud-group">
+      <button class="pill btn" id="moodBtn" type="button">MOOD</button>
+      <button class="pill btn" id="fsBtn" type="button">FULLSCREEN</button>
+    </div>
+  </div>
+
+  <div class="hud-bottom" id="hudBottom">
+    <div class="clock-box">
       <div class="clock" id="clock">--:--:--</div>
       <div class="ampm" id="ampm">--</div>
     </div>
-    <div class="date" id="date">---</div>
-    <div class="status" id="status">Lwin Mobile · သဲကောကြီး</div>
+    <div class="meta-box">
+      <div class="greeting" id="greeting">မင်္ဂလာပါ · Lwin Mobile</div>
+      <div class="date" id="date">---</div>
+      <div class="time-src" id="timeSrc">Net Time: Syncing...</div>
+    </div>
   </div>
-
-  <div class="time-src" id="timeSrc">Net Time: Syncing...</div>
 
   <div class="ticker">
     <div class="ticker-tag">BBC NEWS</div>
@@ -107,7 +111,6 @@
   const BBC_RSS = "https://feeds.bbci.co.uk/burmese/rss.xml";
   const RSS_PROXY = `https://api.rss2json.com/v1/api.json?rss_url=${encodeURIComponent(BBC_RSS)}`;
 
-  // ညဘက် အလိုအလျောက် မှိန်ပေးမည့် overlay opacity (0 = မမှိန်, 0.68 = အတော်မှိန်)
   const DIM_DAY = 0;
   const DIM_CLOSING = 0.32;
   const DIM_NIGHT = 0.68;
@@ -116,36 +119,32 @@
   const ampmEl = document.getElementById("ampm");
   const dateEl = document.getElementById("date");
   const periodEl = document.getElementById("period");
-  const statusEl = document.getElementById("status");
+  const greetingEl = document.getElementById("greeting");
   const weatherEl = document.getElementById("weather");
   const newsTrackEl = document.getElementById("newsTrack");
   const timeSrcEl = document.getElementById("timeSrc");
-  const boxEl = document.getElementById("box");
-  const fsBtn = document.getElementById("fsBtn");
   const nightDimEl = document.getElementById("nightDim");
+  const hudBottomEl = document.getElementById("hudBottom");
+  const fsBtn = document.getElementById("fsBtn");
+  const moodBtn = document.getElementById("moodBtn");
 
   let netOffsetMs = 0;
   let hasNetTime = false;
+  let currentHour = 12;
 
   async function syncInternetTime(){
     const endpoints = [
       "https://worldtimeapi.org/api/timezone/Asia/Yangon",
       "https://timeapi.io/api/time/current/zone?timeZone=Asia%2FYangon"
     ];
-
     for (const url of endpoints) {
       try {
         const res = await fetch(url, { cache: "no-store" });
         if (!res.ok) continue;
         const data = await res.json();
-
-        let serverMs = null;
-        if (data.datetime) {
-          serverMs = Date.parse(data.datetime);
-        } else if (typeof data.unixtime === "number") {
-          serverMs = data.unixtime * 1000;
-        }
-
+        const serverMs = data.datetime
+          ? Date.parse(data.datetime)
+          : (typeof data.unixtime === "number" ? data.unixtime * 1000 : null);
         if (serverMs && !Number.isNaN(serverMs)) {
           netOffsetMs = serverMs - Date.now();
           hasNetTime = true;
@@ -153,33 +152,28 @@
           updateClock();
           return;
         }
-      } catch {
-        // try next endpoint
-      }
+      } catch {}
     }
-
-    timeSrcEl.textContent = hasNetTime
-      ? "Net Time: Cached offset"
-      : "Net Time: Device fallback";
+    timeSrcEl.textContent = hasNetTime ? "Net Time: Cached offset" : "Net Time: Device fallback";
   }
 
   function getSyncedDate(){
     return new Date(Date.now() + (hasNetTime ? netOffsetMs : 0));
   }
 
-  function applyScheduleDim(h){
-    if (!nightDimEl) return;
+  function applySchedule(h){
+    currentHour = h;
     if (h >= 7 && h < 20) {
       periodEl.textContent = "SHOP OPEN";
-      statusEl.textContent = "Lwin Mobile · ဖုန်းပြုပြင်ရေးနှင့် ဆက်စပ်ပစ္စည်း";
+      greetingEl.textContent = "မင်္ဂလာပါ · Lwin Mobile သဲကောကြီး";
       nightDimEl.style.opacity = String(DIM_DAY);
     } else if (h >= 20 && h < 22) {
       periodEl.textContent = "CLOSING SOON";
-      statusEl.textContent = "Lwin Mobile · ယနေ့ ဝန်ဆောင်မှု ပြီးဆုံးခါနီး";
+      greetingEl.textContent = "ဝန်ဆောင်မှု ပြီးဆုံးခါနီးပါပြီ";
       nightDimEl.style.opacity = String(DIM_CLOSING);
     } else {
       periodEl.textContent = "STANDBY";
-      statusEl.textContent = "Lwin Mobile · Night Display";
+      greetingEl.textContent = "Good Night · Lwin Mobile";
       nightDimEl.style.opacity = String(DIM_NIGHT);
     }
   }
@@ -187,23 +181,17 @@
   function updateClock(){
     const now = getSyncedDate();
     const parts = new Intl.DateTimeFormat("en-US", {
-      timeZone: TZ,
-      hour: "2-digit", minute: "2-digit", second: "2-digit", hour12: true
+      timeZone: TZ, hour: "2-digit", minute: "2-digit", second: "2-digit", hour12: true
     }).formatToParts(now);
-
     clockEl.textContent = `${parts.find(p=>p.type==="hour")?.value||"--"}:${parts.find(p=>p.type==="minute")?.value||"--"}:${parts.find(p=>p.type==="second")?.value||"--"}`;
     ampmEl.textContent = parts.find(p=>p.type==="dayPeriod")?.value || "";
-
     dateEl.textContent = now.toLocaleDateString("my-MM", {
-      timeZone: TZ,
-      weekday:"long", year:"numeric", month:"long", day:"numeric"
+      timeZone: TZ, weekday:"long", year:"numeric", month:"long", day:"numeric"
     });
-
-    const hourStr = new Intl.DateTimeFormat("en-GB", {
+    const h = parseInt(new Intl.DateTimeFormat("en-GB", {
       timeZone: TZ, hour: "2-digit", hour12: false
-    }).format(now);
-    const h = parseInt(hourStr, 10);
-    applyScheduleDim(h);
+    }).format(now), 10);
+    applySchedule(h);
   }
 
   function weatherTextFromCode(code){
@@ -231,11 +219,8 @@
       const res = await fetch(RSS_PROXY, { cache:"no-store" });
       const data = await res.json();
       const titles = (data.items || []).slice(0, 8).map(i => i.title).filter(Boolean);
-      if (titles.length) {
-        newsTrackEl.textContent = titles.join("   •   ");
-        return;
-      }
-      throw new Error("Empty feed");
+      if (titles.length) { newsTrackEl.textContent = titles.join("   •   "); return; }
+      throw new Error("Empty");
     } catch {
       newsTrackEl.textContent = "BBC Feed ခဏမရပါ · Lwin Mobile ဖုန်းပြုပြင်ရေးနှင့် ဆက်စပ်ပစ္စည်း ဝန်ဆောင်မှု";
     }
@@ -245,89 +230,176 @@
     if (!fsBtn) return;
     fsBtn.textContent = document.fullscreenElement ? "EXIT FS" : "FULLSCREEN";
   }
-
   fsBtn?.addEventListener("click", async () => {
     try {
-      if (!document.fullscreenElement) {
-        await document.documentElement.requestFullscreen();
-      } else {
-        await document.exitFullscreen();
-      }
-    } catch {
-      // ignore if blocked by browser
-    } finally {
-      syncFsLabel();
-    }
+      if (!document.fullscreenElement) await document.documentElement.requestFullscreen();
+      else await document.exitFullscreen();
+    } catch {}
+    finally { syncFsLabel(); }
   });
   document.addEventListener("fullscreenchange", syncFsLabel);
 
-  // Tech Nodes & Pulse Rings Animation
-  const canvas = document.getElementById("animCanvas");
+  // Robot Eyes Canvas
+  const canvas = document.getElementById("robotCanvas");
   const ctx = canvas.getContext("2d");
-  let nodes = [], rings = [];
+  const moods = ["happy", "scan", "wink", "sleepy"];
+  let moodIndex = 0;
+  let moodTimer = 0;
+  let lookX = 0, lookY = 0;
+  let targetLookX = 0, targetLookY = 0;
+  let blinkAmount = 0;
+  let blinking = false;
+  let nextBlinkAt = performance.now() + 2400;
+  let faceShiftX = 0, faceShiftY = 0;
 
-  function resize(){
+  moodBtn?.addEventListener("click", () => {
+    moodIndex = (moodIndex + 1) % moods.length;
+    moodTimer = 0;
+  });
+
+  canvas.addEventListener("pointerdown", (e) => {
+    const rect = canvas.getBoundingClientRect();
+    targetLookX = ((e.clientX - rect.left) / rect.width - 0.5) * 2;
+    targetLookY = ((e.clientY - rect.top) / rect.height - 0.5) * 2;
+    moodIndex = 0;
+    moodTimer = 0;
+  });
+
+  function resizeRobot(){
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
     canvas.width = window.innerWidth * dpr;
     canvas.height = window.innerHeight * dpr;
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    const count = Math.max(18, Math.min(42, Math.floor((window.innerWidth * window.innerHeight) / 26000)));
-    nodes = Array.from({ length: count }, () => ({
-      x: Math.random() * window.innerWidth,
-      y: Math.random() * window.innerHeight,
-      vx: (Math.random() - 0.5) * 0.65,
-      vy: (Math.random() - 0.5) * 0.65,
-      r: 1.5 + Math.random() * 2.2
-    }));
   }
-  resize();
-  window.addEventListener("resize", resize);
+  resizeRobot();
+  window.addEventListener("resize", resizeRobot);
 
   setInterval(() => {
-    rings.push({ x: window.innerWidth / 2, y: window.innerHeight / 2 - 20, radius: 40, alpha: 0.45 });
-  }, 2400);
-
-  function drawAnim(){
-    const w = window.innerWidth, h = window.innerHeight;
-    ctx.fillStyle = "rgba(4, 8, 18, 0.28)";
-    ctx.fillRect(0, 0, w, h);
-
-    for (let i = rings.length - 1; i >= 0; i--) {
-      const rg = rings[i];
-      rg.radius += 1.4; rg.alpha -= 0.0045;
-      if (rg.alpha <= 0) { rings.splice(i, 1); continue; }
-      ctx.beginPath(); ctx.arc(rg.x, rg.y, rg.radius, 0, Math.PI * 2);
-      ctx.strokeStyle = `rgba(56, 189, 248, ${rg.alpha.toFixed(3)})`;
-      ctx.lineWidth = 1.4; ctx.stroke();
+    if (currentHour >= 22 || currentHour < 7) {
+      moodIndex = 3;
+      targetLookX = 0; targetLookY = 0.25;
+      return;
     }
-
-    for (let i = 0; i < nodes.length; i++) {
-      const a = nodes[i];
-      a.x += a.vx; a.y += a.vy;
-      if (a.x < 0 || a.x > w) a.vx *= -1;
-      if (a.y < 0 || a.y > h) a.vy *= -1;
-      ctx.beginPath(); ctx.arc(a.x, a.y, a.r, 0, Math.PI * 2);
-      ctx.fillStyle = "rgba(125, 211, 252, 0.7)"; ctx.fill();
-      for (let j = i + 1; j < nodes.length; j++) {
-        const b = nodes[j];
-        const dist = Math.hypot(a.x - b.x, a.y - b.y);
-        if (dist < 135) {
-          ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y);
-          ctx.strokeStyle = `rgba(56, 189, 248, ${(1 - dist / 135) * 0.22})`;
-          ctx.lineWidth = 1; ctx.stroke();
-        }
-      }
+    moodTimer++;
+    if (moodTimer % 4 === 0) {
+      targetLookX = (Math.random() - 0.5) * 1.4;
+      targetLookY = (Math.random() - 0.5) * 0.7;
     }
-    requestAnimationFrame(drawAnim);
-  }
-  drawAnim();
+    if (moodTimer % 9 === 0) {
+      moodIndex = (moodIndex + 1) % 3;
+    }
+  }, 2200);
 
   // Burn-in shift
   setInterval(() => {
-    const x = Math.floor(Math.random()*20 - 10);
-    const y = Math.floor(Math.random()*14 - 7);
-    boxEl.style.transform = `translate(${x}px, ${y}px)`;
+    faceShiftX = Math.floor(Math.random() * 24 - 12);
+    faceShiftY = Math.floor(Math.random() * 14 - 7);
+    hudBottomEl.style.transform = `translate(${faceShiftX * 0.5}px, ${faceShiftY * 0.5}px)`;
   }, 60000);
+
+  function drawEye(cx, cy, w, h, rx, mood, isRight, nowMs){
+    const moodName = moods[mood];
+    const openFactor = moodName === "sleepy" ? 0.16 : Math.max(0.05, 1 - blinkAmount);
+    const curH = Math.max(8, h * openFactor);
+    const offsetX = lookX * 26;
+    const offsetY = lookY * 14;
+
+    ctx.save();
+    ctx.translate(cx + offsetX, cy + offsetY);
+
+    // Glow
+    ctx.shadowColor = moodName === "scan" ? "#38bdf8" : "#67e8f9";
+    ctx.shadowBlur = 28;
+
+    // Eye body
+    ctx.beginPath();
+    ctx.roundRect(-w / 2, -curH / 2, w, curH, rx);
+    ctx.fillStyle = "#38bdf8";
+    ctx.fill();
+
+    // Inner highlight
+    ctx.shadowBlur = 0;
+    ctx.beginPath();
+    ctx.roundRect(-w * 0.22, -curH * 0.28, w * 0.22, curH * 0.26, 8);
+    ctx.fillStyle = "rgba(255,255,255,0.68)";
+    ctx.fill();
+
+    // Mood masks
+    ctx.fillStyle = "#040812";
+    if (moodName === "happy") {
+      ctx.beginPath();
+      ctx.arc(0, curH * 0.62, w * 0.62, Math.PI * 1.05, Math.PI * 1.95);
+      ctx.lineTo(w * 0.6, curH * 0.7);
+      ctx.lineTo(-w * 0.6, curH * 0.7);
+      ctx.closePath();
+      ctx.fill();
+    } else if (moodName === "wink" && isRight) {
+      ctx.fillRect(-w * 0.6, -curH * 0.6, w * 1.2, curH * 1.2);
+      ctx.strokeStyle = "#67e8f9";
+      ctx.lineWidth = 8;
+      ctx.lineCap = "round";
+      ctx.beginPath();
+      ctx.moveTo(-w * 0.42, 2);
+      ctx.quadraticCurveTo(0, -14, w * 0.42, 2);
+      ctx.stroke();
+    } else if (moodName === "scan") {
+      const scanY = Math.sin(nowMs * 0.008) * (curH * 0.35);
+      ctx.strokeStyle = "#e0f2fe";
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(-w * 0.45, scanY);
+      ctx.lineTo(w * 0.45, scanY);
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  function renderRobot(nowMs){
+    const w = window.innerWidth;
+    const h = window.innerHeight;
+    ctx.clearRect(0, 0, w, h);
+
+    // Subtle grid backdrop
+    ctx.strokeStyle = "rgba(56, 189, 248, 0.07)";
+    ctx.lineWidth = 1;
+    const step = 44;
+    for (let x = 0; x < w; x += step) {
+      ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, h); ctx.stroke();
+    }
+    for (let y = 0; y < h; y += step) {
+      ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke();
+    }
+
+    // Blink state machine
+    if (!blinking && nowMs >= nextBlinkAt) {
+      blinking = true;
+    }
+    if (blinking) {
+      blinkAmount += 0.16;
+      if (blinkAmount >= 1) {
+        blinkAmount = 1;
+        blinking = false;
+        nextBlinkAt = nowMs + 2200 + Math.random() * 2800;
+      }
+    } else if (blinkAmount > 0) {
+      blinkAmount = Math.max(0, blinkAmount - 0.14);
+    }
+
+    lookX += (targetLookX - lookX) * 0.08;
+    lookY += (targetLookY - lookY) * 0.08;
+
+    const centerX = w * 0.5 + faceShiftX;
+    const centerY = h * 0.46 + faceShiftY;
+    const eyeW = Math.min(180, Math.max(96, w * 0.16));
+    const eyeH = Math.min(150, Math.max(76, h * 0.25));
+    const gap = eyeW * 0.92;
+
+    drawEye(centerX - gap, centerY, eyeW, eyeH, 36, moodIndex, false, nowMs);
+    drawEye(centerX + gap, centerY, eyeW, eyeH, 36, moodIndex, true, nowMs);
+
+    requestAnimationFrame(renderRobot);
+  }
+  requestAnimationFrame(renderRobot);
 
   updateClock();
   setInterval(updateClock, 1000);
