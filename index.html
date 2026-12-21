@@ -395,12 +395,29 @@
     cool: "COOL ⚡"
   };
 
+  // Mood-matched arm pose targets (left/right angle in rad, lift ratio, swing speed, swing amp)
+  const armPoseTable = {
+    happy:     { lAngle: -0.62, rAngle:  0.62, lLift: -0.18, rLift: -0.18, speed: 0.0075, amp: 0.14 },
+    normal:    { lAngle:  0.08, rAngle: -0.08, lLift:  0.00, rLift:  0.00, speed: 0.0028, amp: 0.05 },
+    wink:      { lAngle:  0.10, rAngle: -0.88, lLift:  0.02, rLift: -0.26, speed: 0.0095, amp: 0.16 },
+    curious:   { lAngle:  0.12, rAngle: -0.58, lLift:  0.04, rLift: -0.14, speed: 0.0055, amp: 0.09 },
+    sleepy:    { lAngle:  0.22, rAngle: -0.22, lLift:  0.16, rLift:  0.16, speed: 0.0018, amp: 0.03 },
+    love:      { lAngle: -0.78, rAngle:  0.78, lLift: -0.16, rLift: -0.16, speed: 0.0055, amp: 0.08 },
+    excited:   { lAngle: -1.05, rAngle:  1.05, lLift: -0.32, rLift: -0.32, speed: 0.0140, amp: 0.24 },
+    surprised: { lAngle: -0.95, rAngle:  0.95, lLift: -0.24, rLift: -0.24, speed: 0.0110, amp: 0.12 },
+    focused:   { lAngle: -0.25, rAngle:  0.25, lLift: -0.08, rLift: -0.08, speed: 0.0035, amp: 0.04 },
+    cool:      { lAngle:  0.28, rAngle: -0.52, lLift:  0.06, rLift: -0.10, speed: 0.0045, amp: 0.07 }
+  };
+
   let moodIdx = 0;
   let moodLocked = false;
   let moodFlashUntil = 0;
   let toastTimer = null;
   let blinkUntil = 0;
   let lookX = 0, lookY = 0, targetLookX = 0, targetLookY = 0;
+
+  let curLAngle = 0.08, curRAngle = -0.08;
+  let curLLift = 0, curRLift = 0;
 
   function showMoodToast(mood){
     moodToastEl.textContent = moodLabels[mood] || mood.toUpperCase();
@@ -654,6 +671,15 @@
     const torsoY = headY + size * 0.56 + breath;
     const r = size * 0.24;
 
+    const pose = armPoseTable[mood] || armPoseTable.normal;
+    const swingL = Math.sin(now * pose.speed) * pose.amp;
+    const swingR = Math.sin(now * pose.speed + (mood === "excited" ? Math.PI : 0.7)) * pose.amp;
+
+    curLAngle += (pose.lAngle + swingL - curLAngle) * 0.10;
+    curRAngle += (pose.rAngle + swingR - curRAngle) * 0.10;
+    curLLift  += (pose.lLift * size + Math.sin(now * pose.speed) * size * 0.04 - curLLift) * 0.10;
+    curRLift  += (pose.rLift * size + Math.cos(now * pose.speed) * size * 0.04 - curRLift) * 0.10;
+
     ctx.save();
 
     // Neck connector
@@ -664,39 +690,43 @@
     roundRectPath(cx - size * 0.22, headY + size * 0.40, size * 0.44, size * 0.24, size * 0.08);
     ctx.fill();
 
-    // Arms (mood-reactive elevation)
-    const armLift = (mood === "excited" || mood === "happy")
-      ? -size * 0.16 + Math.sin(now * 0.008) * size * 0.05
-      : (mood === "sleepy" ? size * 0.08 : 0);
+    // Arms (animated with mood)
     const armW = size * 0.24;
-    const armH = size * 0.72;
+    const armH = size * 0.74;
+    const coreColor = mood === "love" ? "#fb7185" : (mood === "excited" ? "#fde047" : (mood === "cool" ? "#f59e0b" : "#38bdf8"));
 
     for (const side of [-1, 1]) {
-      const ax = side === -1 ? torsoX - armW * 0.78 : torsoX + torsoW - armW * 0.22;
-      const ay = torsoY + size * 0.14 + armLift;
+      const isLeft = side === -1;
+      const shoulderX = isLeft ? torsoX - armW * 0.22 : torsoX + torsoW + armW * 0.22;
+      const shoulderY = torsoY + size * 0.24 + (isLeft ? curLLift : curRLift);
+      const angle = isLeft ? curLAngle : curRAngle;
 
       ctx.save();
-      ctx.translate(ax + armW / 2, ay + armH * 0.35);
-      ctx.rotate(side * (mood === "excited" ? -0.35 : (mood === "sleepy" ? 0.12 : 0.08)));
+      ctx.translate(shoulderX, shoulderY);
+      ctx.rotate(angle);
 
-      const armGrad = ctx.createLinearGradient(0, -armH * 0.35, 0, armH * 0.65);
+      const armGrad = ctx.createLinearGradient(0, -armW * 0.4, 0, armH);
       armGrad.addColorStop(0, "#e2e8f0");
       armGrad.addColorStop(1, "#94a3b8");
       ctx.fillStyle = armGrad;
-      roundRectPath(-armW / 2, -armH * 0.35, armW, armH, armW * 0.48);
+      roundRectPath(-armW / 2, -armW * 0.35, armW, armH, armW * 0.48);
       ctx.fill();
 
-      // Shoulder accent
+      // Shoulder cap
       ctx.fillStyle = "#2563eb";
       ctx.beginPath();
-      ctx.arc(0, -armH * 0.24, armW * 0.46, 0, Math.PI * 2);
+      ctx.arc(0, 0, armW * 0.46, 0, Math.PI * 2);
       ctx.fill();
 
-      // Hand / glove
-      ctx.fillStyle = mood === "love" ? "#fb7185" : "#38bdf8";
+      // Glowing hand / glove
+      ctx.fillStyle = coreColor;
+      ctx.shadowColor = coreColor;
+      ctx.shadowBlur = 14;
       ctx.beginPath();
-      ctx.arc(0, armH * 0.56, armW * 0.42, 0, Math.PI * 2);
+      ctx.arc(0, armH - armW * 0.35, armW * 0.43, 0, Math.PI * 2);
       ctx.fill();
+      ctx.shadowBlur = 0;
+
       ctx.restore();
     }
 
@@ -717,7 +747,6 @@
     const panelH = torsoH * 0.44;
     const panelX = cx - panelW / 2;
     const panelY = torsoY + torsoH * 0.17;
-    const coreColor = mood === "love" ? "#fb7185" : (mood === "excited" ? "#fde047" : (mood === "cool" ? "#f59e0b" : "#38bdf8"));
 
     ctx.fillStyle = "#0b1836";
     roundRectPath(panelX, panelY, panelW, panelH, size * 0.12);
