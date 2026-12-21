@@ -17,6 +17,10 @@
     position:fixed;inset:0;z-index:1;pointer-events:none;
     background:radial-gradient(circle at center, rgba(4,8,18,.18) 0%, rgba(4,8,18,.78) 100%);
   }
+  .night-dim{
+    position:fixed;inset:0;z-index:4;pointer-events:none;
+    background:#000;opacity:0;transition:opacity 1.5s ease;
+  }
   .wrap{
     position:relative;z-index:2;height:calc(100% - 54px);overflow:hidden;
     display:flex;flex-direction:column;align-items:center;justify-content:center;
@@ -74,6 +78,7 @@
 <body>
   <canvas class="anim-bg" id="animCanvas"></canvas>
   <div class="scrim"></div>
+  <div class="night-dim" id="nightDim"></div>
 
   <div class="wrap" id="box">
     <div class="top-row">
@@ -102,6 +107,11 @@
   const BBC_RSS = "https://feeds.bbci.co.uk/burmese/rss.xml";
   const RSS_PROXY = `https://api.rss2json.com/v1/api.json?rss_url=${encodeURIComponent(BBC_RSS)}`;
 
+  // ညဘက် အလိုအလျောက် မှိန်ပေးမည့် overlay opacity (0 = မမှိန်, 0.68 = အတော်မှိန်)
+  const DIM_DAY = 0;
+  const DIM_CLOSING = 0.32;
+  const DIM_NIGHT = 0.68;
+
   const clockEl = document.getElementById("clock");
   const ampmEl = document.getElementById("ampm");
   const dateEl = document.getElementById("date");
@@ -112,6 +122,7 @@
   const timeSrcEl = document.getElementById("timeSrc");
   const boxEl = document.getElementById("box");
   const fsBtn = document.getElementById("fsBtn");
+  const nightDimEl = document.getElementById("nightDim");
 
   let netOffsetMs = 0;
   let hasNetTime = false;
@@ -156,6 +167,23 @@
     return new Date(Date.now() + (hasNetTime ? netOffsetMs : 0));
   }
 
+  function applyScheduleDim(h){
+    if (!nightDimEl) return;
+    if (h >= 7 && h < 20) {
+      periodEl.textContent = "SHOP OPEN";
+      statusEl.textContent = "Lwin Mobile · ဖုန်းပြုပြင်ရေးနှင့် ဆက်စပ်ပစ္စည်း";
+      nightDimEl.style.opacity = String(DIM_DAY);
+    } else if (h >= 20 && h < 22) {
+      periodEl.textContent = "CLOSING SOON";
+      statusEl.textContent = "Lwin Mobile · ယနေ့ ဝန်ဆောင်မှု ပြီးဆုံးခါနီး";
+      nightDimEl.style.opacity = String(DIM_CLOSING);
+    } else {
+      periodEl.textContent = "STANDBY";
+      statusEl.textContent = "Lwin Mobile · Night Display";
+      nightDimEl.style.opacity = String(DIM_NIGHT);
+    }
+  }
+
   function updateClock(){
     const now = getSyncedDate();
     const parts = new Intl.DateTimeFormat("en-US", {
@@ -175,17 +203,7 @@
       timeZone: TZ, hour: "2-digit", hour12: false
     }).format(now);
     const h = parseInt(hourStr, 10);
-
-    if (h >= 7 && h < 20) {
-      periodEl.textContent = "SHOP OPEN";
-      statusEl.textContent = "Lwin Mobile · ဖုန်းပြုပြင်ရေးနှင့် ဆက်စပ်ပစ္စည်း";
-    } else if (h >= 20 && h < 22) {
-      periodEl.textContent = "CLOSING SOON";
-      statusEl.textContent = "Lwin Mobile · ယနေ့ ဝန်ဆောင်မှု ပြီးဆုံးခါနီး";
-    } else {
-      periodEl.textContent = "STANDBY";
-      statusEl.textContent = "Lwin Mobile · Night Display";
-    }
+    applyScheduleDim(h);
   }
 
   function weatherTextFromCode(code){
@@ -223,7 +241,6 @@
     }
   }
 
-  // Fullscreen toggle
   async function syncFsLabel(){
     if (!fsBtn) return;
     fsBtn.textContent = document.fullscreenElement ? "EXIT FS" : "FULLSCREEN";
